@@ -37,7 +37,7 @@ const persistenceText = computed(() => {
 </script>
 
 <template>
-    <div class="flex max-w-2xl flex-col gap-4">
+    <div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
         <h1 class="text-xl font-semibold text-highlighted">About</h1>
 
         <section class="flex flex-col gap-2 rounded-md border border-default bg-default p-4">

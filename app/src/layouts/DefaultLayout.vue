@@ -102,7 +102,7 @@ const reminderActions: ButtonProps[] = [
                 <RouterLink :to="navTarget('library')" aria-label="SOC-MATE, library"
                     class="flex min-w-0 flex-1 items-center gap-2 p-1.5 font-semibold text-highlighted"
                     :class="state === 'collapsed' && 'justify-center'">
-                    <img :src="appStore.isDark ? '/logo-mark-dark.svg' : '/logo-mark.svg'" alt="" class="size-6 shrink-0" />
+                    <img src="/icon.svg" alt="" class="size-6 shrink-0" />
                     <span v-if="state === 'expanded'" class="truncate">SOC-MATE</span>
                 </RouterLink>
             </template>

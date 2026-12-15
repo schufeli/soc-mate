@@ -7,6 +7,7 @@ import { useSourceStore } from '@/stores/source.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
 import type { Template, TemplateSource } from '@/core/template';
+import type { LibrarySourceFilter } from '@/stores/app.store';
 import type { CommandPaletteGroup, DropdownMenuItem, SelectItem } from '@nuxt/ui';
 
 const props = defineProps<{
@@ -40,16 +41,9 @@ const query = ref('');
 const category = ref('all');
 
 /**
- * The source filter: `all`, `source` (the starter set or the team URL, whichever is in use),
- * `personal`, `customised`, or `updated` (customised copies whose starter/team version changed).
- */
-const source = ref<'all' | 'source' | 'personal' | 'customised' | 'updated'>('all');
-
-/**
  * Source filter options; the template URL's is named after the source in use.
  */
-const sourceItems = computed<SelectItem[]>(() => [
-    { label: 'All sources', value: 'all' },
+const sourceItems = computed<{ label: string; value: LibrarySourceFilter }[]>(() => [
     { label: sourceStore.isDefault ? 'Starter' : 'Team', value: 'source' },
     { label: 'Personal', value: 'personal' },
     { label: 'Customised', value: 'customised' },
@@ -57,13 +51,20 @@ const sourceItems = computed<SelectItem[]>(() => [
 ]);
 
 /**
- * The source filter as the library expects it.
+ * What the source filter shows: All sources, the one selected source, or how many are selected.
  */
-const sourceFilter = computed<TemplateSource | 'updated' | null>(() => {
-    if (source.value === 'all') return null;
-    if (source.value === 'source') return sourceStore.isDefault ? 'starter' : 'team';
-    return source.value;
+const sourceLabel = computed(() => {
+    const selected = appStore.librarySources;
+    if (selected.length === 0) return 'All sources';
+    if (selected.length === 1) return sourceItems.value.find(item => item.value === selected[0])?.label;
+    return `${selected.length} sources`;
 });
+
+/**
+ * The source filter as the library expects it; `source` becomes the starter set or the team URL.
+ */
+const sourceFilter = computed<(TemplateSource | 'updated')[]>(() => appStore.librarySources
+    .map(source => source === 'source' ? (sourceStore.isDefault ? 'starter' : 'team') : source));
 
 /**
  * Whether the category dialog is open.
@@ -115,7 +116,7 @@ const categoryItems = computed<SelectItem[]>(() => [
 const sections = computed(() => buildLibrary(templatesStore.search, usageStore.usage, {
     query: query.value,
     category: category.value === 'all' ? null : category.value === 'uncategorised' ? '' : category.value,
-    source: sourceFilter.value
+    sources: sourceFilter.value
 }, templatesStore.sourceOf, templatesStore.isUpdated));
 
 /**
@@ -174,8 +175,11 @@ defineExpose({ focusSearch });
         <div class="flex items-center gap-2 border-b border-default bg-elevated/50 px-3 py-2">
             <USelect v-model="category" :items="categoryItems" size="sm" class="min-w-0 flex-1"
                 aria-label="Filter by category" />
-            <USelect v-model="source" :items="sourceItems" size="sm" class="w-28 shrink-0"
-                aria-label="Filter by source" />
+            <USelect :model-value="appStore.librarySources" :items="sourceItems" multiple size="sm"
+                class="w-32 shrink-0" aria-label="Filter by source"
+                @update:model-value="appStore.setLibrarySources($event as LibrarySourceFilter[])">
+                {{ sourceLabel }}
+            </USelect>
             <UDropdownMenu :items="moreItems">
                 <UButton icon="i-lucide-ellipsis" aria-label="More actions" size="sm" color="neutral" variant="ghost" />
             </UDropdownMenu>

@@ -20,7 +20,7 @@ export const SHORTCUTS: Shortcut[] = [
     { keys: ['enter'], label: 'Open the selected template' },
     { keys: ['tab'], label: 'Next placeholder field' },
     { keys: ['meta', 'enter'], label: 'Copy the filled text; save in the editor and dialogs' },
-    { keys: ['escape'], label: 'Clear the form and go back to search (Undo is offered); cancel in the editor' }
+    { keys: ['escape'], label: 'Clear the form, close the template and go back to search (Undo is offered); cancel in the editor' }
 ];
 
 /**

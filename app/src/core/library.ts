@@ -18,13 +18,13 @@ export interface LibrarySection {
 
 /**
  * What the library list shows: a search query, a category filter (`null` for all categories,
- * `''` for Uncategorised) and a source filter (`null` for all sources, `'updated'` for customised
- * copies whose starter/team version changed).
+ * `''` for Uncategorised) and a source filter (the sources to show, any of them matches; empty for all
+ * sources; `'updated'` for customised copies whose starter/team version changed).
  */
 export interface LibraryFilter {
     query: string;
     category: string | null;
-    source: TemplateSource | 'updated' | null;
+    sources: (TemplateSource | 'updated')[];
 }
 
 /**
@@ -44,8 +44,8 @@ export function buildLibrary(
     sourceOf: (id: string) => TemplateSource, isUpdated: (id: string) => boolean = () => false
 ): LibrarySection[] {
     const inCategory = (template: Template) => filter.category === null || (template.category ?? '') === filter.category;
-    const inSource = (template: Template) => filter.source === null
-        || (filter.source === 'updated' ? isUpdated(template.id) : sourceOf(template.id) === filter.source);
+    const inSource = (template: Template) => filter.sources.length === 0
+        || filter.sources.some(source => source === 'updated' ? isUpdated(template.id) : sourceOf(template.id) === source);
     const matches = search.search(filter.query).filter(template => inCategory(template) && inSource(template));
 
     if (filter.query.trim() !== '') {

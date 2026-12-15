@@ -184,7 +184,7 @@ const persistenceText = computed(() => {
 </script>
 
 <template>
-    <div class="flex max-w-2xl flex-col gap-4">
+    <div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
         <h1 class="text-xl font-semibold text-highlighted">Settings</h1>
 
         <section class="flex flex-col gap-4 rounded-md border border-default bg-default p-4">
@@ -209,18 +209,20 @@ const persistenceText = computed(() => {
             <UFormField label="Format">
                 <USelect v-model="dateTimePreset" :items="formatItems" class="w-full sm:w-64" />
             </UFormField>
-            <div v-if="dateTimePreset === 'custom'" class="flex flex-col gap-4 sm:flex-row">
-                <UFormField label="Date pattern" class="flex-1">
-                    <UInput v-model.lazy="customDateFormat" class="w-full" :ui="{ base: 'font-mono' }" />
-                </UFormField>
-                <UFormField label="Time pattern" class="flex-1">
-                    <UInput v-model.lazy="customTimeFormat" class="w-full" :ui="{ base: 'font-mono' }" />
-                </UFormField>
+            <div v-if="dateTimePreset === 'custom'" class="flex flex-col gap-2">
+                <div class="flex flex-col gap-4 sm:flex-row">
+                    <UFormField label="Date pattern" class="flex-1">
+                        <UInput v-model.lazy="customDateFormat" class="w-full" :ui="{ base: 'font-mono' }" />
+                    </UFormField>
+                    <UFormField label="Time pattern" class="flex-1">
+                        <UInput v-model.lazy="customTimeFormat" class="w-full" :ui="{ base: 'font-mono' }" />
+                    </UFormField>
+                </div>
+                <p class="text-xs text-muted">
+                    Tokens: <span class="font-mono">YYYY MM M DD D HH H hh h mm ss A</span>.
+                    Put other text in brackets, e.g. <span class="font-mono">[at]</span>.
+                </p>
             </div>
-            <p v-if="dateTimePreset === 'custom'" class="text-xs text-muted">
-                Tokens: <span class="font-mono">YYYY MM M DD D HH H hh h mm ss A</span>.
-                Put other text in brackets, e.g. <span class="font-mono">[at]</span>.
-            </p>
             <USwitch v-model="showZone" label="Show the time zone after the time" />
             <div class="rounded-md bg-elevated px-3 py-2 text-sm">
                 <span class="text-muted">Example: </span>
@@ -229,74 +231,85 @@ const persistenceText = computed(() => {
         </section>
 
         <section class="flex flex-col gap-4 rounded-md border border-default bg-default p-4">
-            <h2 class="text-base font-semibold text-highlighted">Template source</h2>
-            <p class="text-sm text-muted">
-                The library uses one template file: the SOC-MATE starter set, or a file your team hosts.
-                It is checked for updates every 15 minutes and kept for offline use.
-            </p>
-            <div class="flex flex-col gap-1 text-sm">
-                <div class="flex flex-wrap items-center gap-2">
-                    <UBadge :label="sourceStore.isDefault ? 'Starter set' : 'Team URL'" color="neutral" variant="subtle"
-                        size="sm" />
-                    <span class="text-highlighted">{{ sourceStore.file?.name ?? 'No file loaded' }}</span>
-                    <span v-if="sourceStore.file" class="text-muted">
-                        {{ sourceStore.file.templates.length }} templates
-                    </span>
-                </div>
-                <span class="break-all font-mono text-xs text-muted">{{ sourceStore.url }}</span>
-                <span><span class="text-muted">Last update:</span> {{ sourceUpdated }}</span>
+            <div class="flex flex-col gap-1">
+                <h2 class="text-base font-semibold text-highlighted">Template source</h2>
+                <p class="text-sm text-muted">
+                    The library uses one template file: the SOC-MATE starter set, or a file your team hosts.
+                    It is checked for updates every 15 minutes and kept for offline use.
+                </p>
             </div>
-            <UAlert v-if="sourceStore.error" color="warning" variant="subtle" icon="i-lucide-cloud-off"
-                title="The template file couldn't be updated" :description="sourceErrorText" />
-            <UCollapsible v-if="sourceStore.issues.length" class="flex flex-col gap-2">
-                <UButton :label="`${sourceStore.issues.length} problems found in the file`" icon="i-lucide-triangle-alert"
-                    trailing-icon="i-lucide-chevron-down" color="warning" variant="link" class="self-start p-0" />
-                <template #content>
-                    <ul class="flex flex-col gap-1 text-xs text-muted">
-                        <li v-for="(issue, index) in sourceStore.issues" :key="index">
-                            <span class="font-mono">{{ issue.path }}</span>: {{ issue.message }}
-                        </li>
-                    </ul>
-                </template>
-            </UCollapsible>
-            <UFormField label="Team URL" :help="urlHelp" :error="urlError ?? false">
+            <div class="flex flex-col gap-3">
+                <div class="flex flex-col gap-1 text-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <UBadge :label="sourceStore.isDefault ? 'Starter set' : 'Team URL'" color="neutral"
+                            variant="subtle" size="sm" />
+                        <span class="text-highlighted">{{ sourceStore.file?.name ?? 'No file loaded' }}</span>
+                        <span v-if="sourceStore.file" class="text-muted">
+                            {{ sourceStore.file.templates.length }} templates
+                        </span>
+                    </div>
+                    <span class="break-all font-mono text-xs text-muted">{{ sourceStore.url }}</span>
+                    <span><span class="text-muted">Last update:</span> {{ sourceUpdated }}</span>
+                </div>
+                <UAlert v-if="sourceStore.error" color="warning" variant="subtle" icon="i-lucide-cloud-off"
+                    title="The template file couldn't be updated" :description="sourceErrorText" />
+                <UCollapsible v-if="sourceStore.issues.length" class="flex flex-col gap-2">
+                    <UButton :label="`${sourceStore.issues.length} problems found in the file`"
+                        icon="i-lucide-triangle-alert" trailing-icon="i-lucide-chevron-down" color="warning"
+                        variant="link" class="self-start p-0" />
+                    <template #content>
+                        <ul class="flex flex-col gap-1 text-xs text-muted">
+                            <li v-for="(issue, index) in sourceStore.issues" :key="index">
+                                <span class="font-mono">{{ issue.path }}</span>: {{ issue.message }}
+                            </li>
+                        </ul>
+                    </template>
+                </UCollapsible>
+                <div class="flex flex-wrap gap-2">
+                    <UButton label="Refresh now" icon="i-lucide-refresh-cw" color="neutral" variant="outline"
+                        :loading="sourceStore.isLoading" @click="sourceStore.refresh()" />
+                    <UButton v-if="!sourceStore.isDefault" label="Use starter set" icon="i-lucide-rotate-ccw"
+                        color="neutral" variant="outline" @click="useStarterSet" />
+                </div>
+            </div>
+            <UFormField label="Team URL" :help="urlHelp" :error="urlError ?? false" class="mt-2">
                 <div class="flex flex-col gap-2 sm:flex-row">
                     <UInput v-model="urlInput" :placeholder="urlPlaceholder" class="min-w-0 flex-1"
                         :ui="{ base: 'font-mono' }" @keydown.enter="loadUrl" />
                     <UButton label="Load" icon="i-lucide-link" :loading="sourceStore.isLoading" @click="loadUrl" />
                 </div>
             </UFormField>
-            <div class="flex flex-wrap gap-2">
-                <UButton label="Refresh now" icon="i-lucide-refresh-cw" color="neutral" variant="outline"
-                    :loading="sourceStore.isLoading" @click="sourceStore.refresh()" />
-                <UButton v-if="!sourceStore.isDefault" label="Use starter set" icon="i-lucide-rotate-ccw" color="neutral"
-                    variant="outline" @click="useStarterSet" />
-            </div>
         </section>
 
         <section class="flex flex-col gap-4 rounded-md border border-default bg-default p-4">
-            <h2 class="text-base font-semibold text-highlighted">Storage &amp; backup</h2>
-            <p class="text-sm text-muted">
-                Your templates, categories, settings and favourites are kept in this browser only.
-                Export a backup to keep them safe or move them to another browser.
-            </p>
-            <div class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="text-muted">Last export:</span>
-                <span class="text-highlighted">{{ lastExported }}</span>
-                <UBadge v-if="backupStore.state.hasUnexportedChanges" label="Changes not exported yet" color="warning"
-                    variant="subtle" size="sm" />
+            <div class="flex flex-col gap-1">
+                <h2 class="text-base font-semibold text-highlighted">Storage &amp; backup</h2>
+                <p class="text-sm text-muted">
+                    Your templates, categories, settings and favourites are kept in this browser only.
+                    Export a backup to keep them safe or move them to another browser.
+                </p>
+            </div>
+            <div class="flex flex-col gap-2 text-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-muted">Last export:</span>
+                    <span class="text-highlighted">{{ lastExported }}</span>
+                    <UBadge v-if="backupStore.state.hasUnexportedChanges" label="Changes not exported yet"
+                        color="warning" variant="subtle" size="sm" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <UIcon
+                        :name="backupStore.persistence === 'persisted' ? 'i-lucide-shield-check' : 'i-lucide-shield-alert'"
+                        class="size-4 shrink-0"
+                        :class="backupStore.persistence === 'persisted' ? 'text-muted' : 'text-warning'" />
+                    <span class="min-w-0 flex-1">{{ persistenceText }}</span>
+                    <UButton v-if="backupStore.persistence === 'not-persisted'" label="Try again" color="neutral"
+                        variant="outline" size="sm" @click="backupStore.requestPersistence()" />
+                </div>
             </div>
             <div class="flex flex-wrap gap-2">
                 <UButton label="Export…" icon="i-lucide-download" @click="isExportDialogOpen = true" />
                 <UButton label="Import…" icon="i-lucide-upload" color="neutral" variant="outline"
                     @click="isImportDialogOpen = true" />
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-sm">
-                <UIcon :name="backupStore.persistence === 'persisted' ? 'i-lucide-shield-check' : 'i-lucide-shield-alert'"
-                    class="size-4 shrink-0" :class="backupStore.persistence === 'persisted' ? 'text-muted' : 'text-warning'" />
-                <span class="min-w-0 flex-1">{{ persistenceText }}</span>
-                <UButton v-if="backupStore.persistence === 'not-persisted'" label="Try again" color="neutral"
-                    variant="outline" size="sm" @click="backupStore.requestPersistence()" />
             </div>
         </section>
 

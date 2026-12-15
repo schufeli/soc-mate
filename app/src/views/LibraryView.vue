@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useActiveElement, useElementSize, useTimeoutFn } from '@vueuse/core';
+import { useActiveElement, useTimeoutFn } from '@vueuse/core';
 import { defineShortcuts, useToast } from '@nuxt/ui/composables';
 import { hasPlaceholders } from '@/core/placeholders';
 import { useFillStore } from '@/stores/fill.store';
@@ -15,11 +15,6 @@ const fillStore = useFillStore();
 const templatesStore = useTemplatesStore();
 
 /**
- * The page container; its width decides between one and two panes.
- */
-const container = useTemplateRef<HTMLElement>('container');
-
-/**
  * The list pane, to focus its search.
  */
 const list = useTemplateRef<{ focusSearch: () => void }>('list');
@@ -28,13 +23,6 @@ const list = useTemplateRef<{ focusSearch: () => void }>('list');
  * The detail pane, to focus its fields.
  */
 const detail = useTemplateRef<{ focusField: (key?: string) => Promise<void> }>('detail');
-
-const { width } = useElementSize(container);
-
-/**
- * Whether list and detail are shown side by side (48rem, the `@3xl` container breakpoint).
- */
-const isWide = computed(() => width.value >= 768);
 
 /**
  * The element with the focus, to keep Esc for closing menus and dialogs.
@@ -130,7 +118,7 @@ async function back() {
 }
 
 /**
- * Esc: clears the form for the next alert and returns to the search, with an Undo.
+ * Esc: clears the form for the next alert, closes the template and returns to the search, with an Undo.
  */
 async function clear() {
     const target = template.value;
@@ -139,7 +127,7 @@ async function clear() {
         return;
     }
     await fillStore.clear(target);
-    if (!isWide.value) await router.push({ name: 'library' });
+    await router.push({ name: 'library' });
     list.value?.focusSearch();
     toast.add({
         title: 'Form cleared',
@@ -203,7 +191,7 @@ defineShortcuts(computed(() => isEditing.value
 </script>
 
 <template>
-    <div ref="container" class="@container flex min-h-0 flex-1 flex-col">
+    <div class="@container flex min-h-0 flex-1 flex-col">
         <div class="flex min-h-0 flex-1 gap-4">
             <TemplateList ref="list" :selected-id="templateId" class="w-full @3xl:w-88 @3xl:shrink-0"
                 :class="templateId || isEditing ? 'hidden @3xl:flex' : 'flex'" @select="select" />

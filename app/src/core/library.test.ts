@@ -35,7 +35,7 @@ const starter = (id: string): TemplateSource => id === 'alpha' ? 'personal' : id
 
 describe('buildLibrary', () => {
     it('lists all templates by title when nothing has been used', () => {
-        expect(shape(buildLibrary(search, [], { query: '', category: null, source: null }, starter)))
+        expect(shape(buildLibrary(search, [], { query: '', category: null, sources: [] }, starter)))
             .toEqual({ all: ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'] });
     });
 
@@ -45,31 +45,38 @@ describe('buildLibrary', () => {
             used('echo', 1, true),
             used('alpha', 1), used('bravo', 2), used('charlie', 3), used('delta', 4), used('foxtrot', 5), used('golf', 6)
         ];
-        const sections = shape(buildLibrary(search, usage, { query: '', category: null, source: null }, starter));
+        const sections = shape(buildLibrary(search, usage, { query: '', category: null, sources: [] }, starter));
         expect(sections.favourites).toEqual(['echo', 'hotel']);
         expect(sections.recent).toEqual(['golf', 'foxtrot', 'delta', 'charlie', 'bravo']);
         expect(sections.all).toHaveLength(8);
     });
 
     it('returns one ranked result list for a query', () => {
-        expect(shape(buildLibrary(search, [used('alpha', 1, true)], { query: 'charlie', category: null, source: null }, starter)))
+        expect(shape(buildLibrary(search, [used('alpha', 1, true)], { query: 'charlie', category: null, sources: [] }, starter)))
             .toEqual({ results: ['charlie'] });
-        expect(buildLibrary(search, [], { query: 'zzzzzz', category: null, source: null }, starter)).toEqual([]);
+        expect(buildLibrary(search, [], { query: 'zzzzzz', category: null, sources: [] }, starter)).toEqual([]);
     });
 
     it('filters by category, with an empty string for Uncategorised', () => {
-        expect(shape(buildLibrary(search, [], { query: '', category: 'even', source: null }, starter)).all).toEqual(['charlie', 'delta', 'echo', 'golf']);
-        expect(shape(buildLibrary(search, [], { query: '', category: '', source: null }, starter)).all).toEqual(['alpha', 'bravo', 'foxtrot', 'hotel']);
+        expect(shape(buildLibrary(search, [], { query: '', category: 'even', sources: [] }, starter)).all).toEqual(['charlie', 'delta', 'echo', 'golf']);
+        expect(shape(buildLibrary(search, [], { query: '', category: '', sources: [] }, starter)).all).toEqual(['alpha', 'bravo', 'foxtrot', 'hotel']);
     });
 
     it('filters by source, together with the category', () => {
-        expect(shape(buildLibrary(search, [], { query: '', category: null, source: 'personal' }, starter)).all).toEqual(['alpha']);
-        expect(shape(buildLibrary(search, [], { query: '', category: 'even', source: 'customised' }, starter)).all).toEqual(['charlie']);
-        expect(buildLibrary(search, [], { query: '', category: '', source: 'customised' }, starter)).toEqual([]);
+        expect(shape(buildLibrary(search, [], { query: '', category: null, sources: ['personal'] }, starter)).all).toEqual(['alpha']);
+        expect(shape(buildLibrary(search, [], { query: '', category: 'even', sources: ['customised'] }, starter)).all).toEqual(['charlie']);
+        expect(buildLibrary(search, [], { query: '', category: '', sources: ['customised'] }, starter)).toEqual([]);
     });
 
     it('filters customised copies with an updated starter/team version', () => {
-        const sections = buildLibrary(search, [], { query: '', category: null, source: 'updated' }, starter, id => id === 'charlie');
+        const sections = buildLibrary(search, [], { query: '', category: null, sources: ['updated'] }, starter, id => id === 'charlie');
         expect(shape(sections).all).toEqual(['charlie']);
+    });
+
+    it('shows templates that match any of several sources', () => {
+        expect(shape(buildLibrary(search, [], { query: '', category: null, sources: ['personal', 'customised'] }, starter)).all)
+            .toEqual(['alpha', 'charlie']);
+        expect(shape(buildLibrary(search, [], { query: 'alpha', category: null, sources: ['starter', 'personal'] }, starter)))
+            .toEqual({ results: ['alpha'] });
     });
 });

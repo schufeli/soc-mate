@@ -4,6 +4,16 @@ import { useColorMode, useLocalStorage } from '@vueuse/core';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/**
+ * A source in the library's source filter: `source` is the starter set or the team URL, whichever is in use.
+ */
+export type LibrarySourceFilter = 'source' | 'personal' | 'customised' | 'updated';
+
+/**
+ * Every value the library's source filter accepts, to drop unknown ones read from localStorage.
+ */
+const LIBRARY_SOURCE_FILTERS: LibrarySourceFilter[] = ['source', 'personal', 'customised', 'updated'];
+
 export const useAppStore = defineStore('app', () => {
     /**
      * Whether the sidebar is expanded (desktop) or open (mobile). Starts as the icon rail.
@@ -14,6 +24,18 @@ export const useAppStore = defineStore('app', () => {
      * Whether the analyst closed the first-start hint above the library list.
      */
     const isHintDismissed = useLocalStorage('first-start-hint-dismissed', false);
+
+    /**
+     * The library's source filter as saved in localStorage; read through `librarySources`.
+     */
+    const storedLibrarySources = useLocalStorage<LibrarySourceFilter[]>('library-source-filter', []);
+
+    /**
+     * The sources the library list shows (empty for all sources), kept across reloads.
+     */
+    const librarySources = computed<LibrarySourceFilter[]>(() => Array.isArray(storedLibrarySources.value)
+        ? LIBRARY_SOURCE_FILTERS.filter(source => storedLibrarySources.value.includes(source))
+        : []);
 
     /**
      * Shares the color mode state with Nuxt UI (same default storage key).
@@ -59,6 +81,13 @@ export const useAppStore = defineStore('app', () => {
     }
 
     /**
+     * Sets the sources the library list shows; an empty list shows all sources.
+     */
+    function setLibrarySources(sources: LibrarySourceFilter[]) {
+        storedLibrarySources.value = sources;
+    }
+
+    /**
      * Sets the theme mode ('light', 'dark' or 'system').
      */
     function setTheme(mode: ThemeMode) {
@@ -95,6 +124,7 @@ export const useAppStore = defineStore('app', () => {
     }
 
     return {
-        isSidebarOpen, isHintDismissed, theme, isDark, error, storageError, toggleSidebar, dismissHint, setTheme, toggleTheme, setError, clearError, setStorageError
+        isSidebarOpen, isHintDismissed, librarySources, theme, isDark, error, storageError,
+        toggleSidebar, dismissHint, setLibrarySources, setTheme, toggleTheme, setError, clearError, setStorageError
     };
 });
