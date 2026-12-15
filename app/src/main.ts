@@ -1,10 +1,10 @@
-import { createApp } from 'vue'
-import App from '@/App.vue'
-import { createPinia } from 'pinia' 
-import router from '@/router'
-import ui from '@nuxt/ui/vue-plugin'
+import { createApp } from 'vue';
+import App from '@/App.vue';
+import { createPinia } from 'pinia';
+import router from '@/router';
+import ui from '@nuxt/ui/vue-plugin';
 import { useAppStore } from '@/stores/app.store';
-import '@/style.css'
+import '@/style.css';
 
 const app = createApp(App)
     .use(createPinia())

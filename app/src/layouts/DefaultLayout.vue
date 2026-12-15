@@ -7,9 +7,9 @@ import { computed, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { RouteRecordName } from 'vue-router';
 
-const appStore = useAppStore()
+const appStore = useAppStore();
 
-const { isSidebarOpen } = storeToRefs(appStore)
+const { isSidebarOpen } = storeToRefs(appStore);
 
 const route = useRoute();
 
@@ -33,13 +33,13 @@ const navRoutes = computed(() =>
     router.getRoutes().filter(route =>
         route.meta.onNavbar && route.name
     )
-)
+);
 
 /**
  * Router target for a named navbar route.
  */
 function navTarget(name: RouteRecordName) {
-    return { name }
+    return { name };
 }
 
 /**
@@ -51,7 +51,7 @@ const navItems = computed<NavigationMenuItem[]>(() =>
         icon: route.meta.icon,
         to: navTarget(route.name!)
     }))
-)
+);
 </script>
 <template>
     <div class="flex min-h-dvh lg:h-dvh">
