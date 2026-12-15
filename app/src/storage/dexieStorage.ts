@@ -1,0 +1,47 @@
+import Dexie from 'dexie';
+import type { EntityTable } from 'dexie';
+import type { AppStorage } from '@/core/storage';
+import type { Settings } from '@/core/settings';
+import type { Template } from '@/core/template';
+import type { TemplateUsage } from '@/core/usage';
+
+/**
+ * The single settings row; the key is fixed because there is only one.
+ */
+interface SettingsRow {
+    key: 'settings';
+    value: Settings;
+}
+
+/**
+ * The browser database: settings, usage and personal templates. Version 2 added the templates.
+ */
+const db = new Dexie('soc-mate') as Dexie & {
+    settings: EntityTable<SettingsRow, 'key'>;
+    usage: EntityTable<TemplateUsage, 'templateId'>;
+    templates: EntityTable<Template, 'id'>;
+};
+
+db.version(1).stores({
+    settings: '&key',
+    usage: '&templateId'
+});
+
+db.version(2).stores({
+    templates: '&id'
+});
+
+/**
+ * The web app's storage: IndexedDB through Dexie. Values come back unchecked;
+ * the stores read them with the core parsers.
+ */
+export const dexieStorage: AppStorage = {
+    loadSettings: async () => (await db.settings.get('settings'))?.value,
+    saveSettings: async settings => { await db.settings.put({ key: 'settings', value: settings }); },
+    loadUsage: () => db.usage.toArray(),
+    saveUsage: async usage => { await db.usage.put(usage); },
+    deleteUsage: templateId => db.usage.delete(templateId),
+    loadTemplates: () => db.templates.toArray(),
+    saveTemplate: async template => { await db.templates.put(template); },
+    deleteTemplate: id => db.templates.delete(id)
+};

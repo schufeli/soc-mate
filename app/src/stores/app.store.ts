@@ -34,6 +34,12 @@ export const useAppStore = defineStore('app', () => {
     const error = ref<Error | null>(null);
 
     /**
+     * The last failure of the browser storage. Shown as a warning above the page, because
+     * the app keeps working, but settings and favourites are lost on reload.
+     */
+    const storageError = ref<Error | null>(null);
+
+    /**
      * Expands or collapses the sidebar.
      */
     function toggleSidebar() {
@@ -68,5 +74,13 @@ export const useAppStore = defineStore('app', () => {
         error.value = null;
     }
 
-    return { isSidebarOpen, theme, isDark, error, toggleSidebar, setTheme, toggleTheme, setError, clearError };
+    /**
+     * Records a failed read or write of the browser storage; logged to the console only.
+     */
+    function setStorageError(err: unknown) {
+        console.error(err);
+        storageError.value = err instanceof Error ? err : new Error(String(err));
+    }
+
+    return { isSidebarOpen, theme, isDark, error, storageError, toggleSidebar, setTheme, toggleTheme, setError, clearError, setStorageError };
 });

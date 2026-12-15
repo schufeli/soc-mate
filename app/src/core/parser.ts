@@ -76,28 +76,35 @@ function parseCategories(raws: unknown[], issues: ParseIssue[]): Category[] {
 }
 
 /**
- * Checks one valid template against the rest of the file. Returns false if it must be skipped.
+ * Joins a base path and a field: `templates[2]` + `title` gives `templates[2].title`; without a base, just `title`.
  */
-function checkTemplate(template: Template, index: number, seen: Set<string>, categoryIds: Set<string>, issues: ParseIssue[]): boolean {
-    const at = `templates[${index}]`;
+function joinPath(base: string, field: string): string {
+    return base ? `${base}.${field}` : field;
+}
+
+/**
+ * Checks one valid template against the rest of the file (or the app). `at` is its path, empty for
+ * a single template. Returns false if it must be skipped.
+ */
+function checkTemplate(template: Template, at: string, seen: ReadonlySet<string>, categoryIds: ReadonlySet<string>, issues: ParseIssue[]): boolean {
     const templateId = template.id;
     const errors: ParseIssue[] = [];
 
     if (seen.has(template.id)) {
-        errors.push({ severity: 'error', path: `${at}.id`, message: `Duplicate template ID "${template.id}"`, templateId });
+        errors.push({ severity: 'error', path: joinPath(at, 'id'), message: `Duplicate template ID "${template.id}"`, templateId });
     }
 
     const defined = new Set<string>();
     template.placeholders.forEach((placeholder, placeholderIndex) => {
         if (defined.has(placeholder.key)) {
-            errors.push({ severity: 'error', path: `${at}.placeholders[${placeholderIndex}].key`, message: `Duplicate placeholder "${placeholder.key}"`, templateId });
+            errors.push({ severity: 'error', path: joinPath(at, `placeholders[${placeholderIndex}].key`), message: `Duplicate placeholder "${placeholder.key}"`, templateId });
         }
         defined.add(placeholder.key);
     });
 
     const used = findPlaceholderKeys(template.body);
     for (const key of used.filter(key => !defined.has(key))) {
-        errors.push({ severity: 'error', path: `${at}.body`, message: `{{${key}}} has no placeholder definition`, templateId });
+        errors.push({ severity: 'error', path: joinPath(at, 'body'), message: `{{${key}}} has no placeholder definition`, templateId });
     }
 
     issues.push(...errors);
@@ -105,12 +112,12 @@ function checkTemplate(template: Template, index: number, seen: Set<string>, cat
 
     template.placeholders.forEach((placeholder, placeholderIndex) => {
         if (!used.includes(placeholder.key)) {
-            issues.push({ severity: 'warning', path: `${at}.placeholders[${placeholderIndex}]`, message: `Placeholder "${placeholder.key}" is not used in the body`, templateId });
+            issues.push({ severity: 'warning', path: joinPath(at, `placeholders[${placeholderIndex}]`), message: `Placeholder "${placeholder.key}" is not used in the body`, templateId });
         }
     });
 
     if (template.category !== undefined && !categoryIds.has(template.category)) {
-        issues.push({ severity: 'warning', path: `${at}.category`, message: `Unknown category "${template.category}"; shown as Uncategorised`, templateId });
+        issues.push({ severity: 'warning', path: joinPath(at, 'category'), message: `Unknown category "${template.category}"; shown as Uncategorised`, templateId });
         delete template.category;
     }
 
@@ -155,11 +162,45 @@ export function parseTemplateFile(input: unknown): ParseResult {
         const result = templateSchema.safeParse(raw);
         if (!result.success) {
             issues.push(...toIssues(result.error, ['templates', index], rawId(raw)));
-        } else if (checkTemplate(result.data, index, seen, categoryIds, issues)) {
+        } else if (checkTemplate(result.data, `templates[${index}]`, seen, categoryIds, issues)) {
             templates.push(result.data);
             seen.add(result.data.id);
         }
     });
 
     return { ok: true, file: { ...header.data, categories, templates }, issues };
+}
+
+/**
+ * The outcome of checking one template from the editor: the template, if it has no errors,
+ * and all issues with paths inside the template (`title`, `placeholders[0].options`).
+ */
+export interface TemplateValidation {
+    template?: Template;
+    issues: ParseIssue[];
+}
+
+/**
+ * Checks one template with the same rules as a template file, plus IDs already used by other templates.
+ */
+export function validateTemplate(input: unknown, takenIds: ReadonlySet<string>, categoryIds: ReadonlySet<string>): TemplateValidation {
+    const result = templateSchema.safeParse(input);
+    if (!result.success) return { issues: toIssues(result.error, [], rawId(input)) };
+
+    const issues: ParseIssue[] = [];
+    if (takenIds.has(result.data.id)) {
+        issues.push({ severity: 'error', path: 'id', message: 'Another template already uses this ID', templateId: result.data.id });
+    }
+    const isValid = checkTemplate(result.data, '', new Set(), categoryIds, issues) && issues.every(issue => issue.severity !== 'error');
+    return isValid ? { template: result.data, issues } : { issues };
+}
+
+/**
+ * Reads the stored personal templates, dropping any that cannot be read at all.
+ */
+export function parsePersonalTemplates(values: unknown[]): Template[] {
+    return values.flatMap(value => {
+        const result = templateSchema.safeParse(value);
+        return result.success ? [result.data] : [];
+    });
 }

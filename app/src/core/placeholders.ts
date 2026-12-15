@@ -2,7 +2,7 @@ import { formatDate, formatTime } from '@/core/datetime';
 import { defang } from '@/core/defang';
 import { RESERVED_TOKENS, isNumeric } from '@/core/template';
 import type { DateTimeSettings } from '@/core/datetime';
-import type { Template } from '@/core/template';
+import type { Placeholder, Template } from '@/core/template';
 
 /**
  * A `{{key}}` token: exactly two braces, no spaces. Anything else is literal text.
@@ -47,6 +47,28 @@ export function isReservedToken(key: string): boolean {
 export function findPlaceholderKeys(body: string): string[] {
     const keys = [...body.matchAll(TOKEN_PATTERN)].map(match => match[1]);
     return [...new Set(keys)].filter(key => !isReservedToken(key));
+}
+
+/**
+ * Whether a placeholder still has nothing set but its key, as when it was first detected.
+ */
+function isUnconfigured(placeholder: Placeholder): boolean {
+    return placeholder.type === 'text' && !placeholder.required && !placeholder.label
+        && placeholder.default === undefined && placeholder.options === undefined;
+}
+
+/**
+ * Matches the placeholder definitions to a body while it is edited: one definition per `{{key}}`
+ * in order of first use, new keys get a plain text placeholder. Definitions no longer used are kept
+ * at the end if they were configured, so a typo in the body does not lose their settings;
+ * unconfigured ones (e.g. from typing `{{hash}}` letter by letter) are dropped.
+ */
+export function syncPlaceholders(body: string, placeholders: Placeholder[]): Placeholder[] {
+    const used = findPlaceholderKeys(body);
+    const byKey = new Map(placeholders.map(placeholder => [placeholder.key, placeholder]));
+    const current = used.map(key => byKey.get(key) ?? { key, type: 'text' as const, required: false });
+    const unused = placeholders.filter(placeholder => !used.includes(placeholder.key) && !isUnconfigured(placeholder));
+    return [...current, ...unused];
 }
 
 /**

@@ -78,11 +78,11 @@ export const categorySchema = z.strictObject({
  */
 export const templateSchema = z.strictObject({
     id: slugSchema,
-    title: z.string().trim().min(1),
+    title: z.string().trim().min(1, 'Required'),
     category: slugSchema.optional(),
     tags: z.array(z.string().trim().min(1)).default([]),
     defang: defangModeSchema.default('inherit'),
-    body: z.string().trim().min(1),
+    body: z.string().trim().min(1, 'Required'),
     placeholders: z.array(placeholderSchema).default([])
 });
 

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseTemplateFile } from '@/core/parser';
+import { parsePersonalTemplates, parseTemplateFile, validateTemplate } from '@/core/parser';
 
 /**
  * A minimal valid file; tests override parts of it.
@@ -154,5 +154,42 @@ describe('public/default-templates.json', () => {
         const result = parseTemplateFile(text);
         expect(result.issues).toEqual([]);
         expect(result.ok && result.file.templates.length).toBeGreaterThan(0);
+    });
+});
+
+describe('validateTemplate', () => {
+    const template = { id: 'a', title: 'A', body: 'Hash {{hash}}', placeholders: [{ key: 'hash' }] };
+
+    it('returns the template with defaults when it is valid', () => {
+        const result = validateTemplate(template, new Set(['b']), new Set());
+        expect(result.issues).toEqual([]);
+        expect(result.template).toMatchObject({ id: 'a', defang: 'inherit', tags: [] });
+    });
+
+    it('rejects an ID used by another template', () => {
+        const result = validateTemplate(template, new Set(['a']), new Set());
+        expect(result.template).toBeUndefined();
+        expect(result.issues).toEqual([expect.objectContaining({ severity: 'error', path: 'id' })]);
+    });
+
+    it('reports schema errors with paths inside the template', () => {
+        const result = validateTemplate({ ...template, title: ' ' }, new Set(), new Set());
+        expect(result.template).toBeUndefined();
+        expect(result.issues).toEqual([expect.objectContaining({ path: 'title', message: 'Required' })]);
+    });
+
+    it('rejects undefined placeholders and keeps warnings for unused ones', () => {
+        expect(validateTemplate({ ...template, body: '{{other}}' }, new Set(), new Set()).issues)
+            .toContainEqual(expect.objectContaining({ severity: 'error', path: 'body' }));
+        const result = validateTemplate({ ...template, body: 'No placeholders' }, new Set(), new Set());
+        expect(result.template).toBeDefined();
+        expect(result.issues).toEqual([expect.objectContaining({ severity: 'warning', path: 'placeholders[0]' })]);
+    });
+});
+
+describe('parsePersonalTemplates', () => {
+    it('reads stored templates and drops unreadable ones', () => {
+        const templates = parsePersonalTemplates([{ id: 'a', title: 'A', body: 'x' }, { id: 'B', title: 'Bad', body: 'x' }, null]);
+        expect(templates.map(template => template.id)).toEqual(['a']);
     });
 });

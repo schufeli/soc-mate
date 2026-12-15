@@ -43,13 +43,21 @@ function navTarget(name: RouteRecordName) {
 }
 
 /**
+ * Whether a navbar route is the current page, including its sub-pages (e.g. `library-edit` under `library`).
+ */
+function isNavActive(name: RouteRecordName): boolean {
+    return String(route.name ?? '').startsWith(String(name));
+}
+
+/**
  * Sidebar navigation items built from the route meta.
  */
 const navItems = computed<NavigationMenuItem[]>(() =>
-    navRoutes.value.map(route => ({
-        label: route.meta.title,
-        icon: route.meta.icon,
-        to: navTarget(route.name!)
+    navRoutes.value.map(navRoute => ({
+        label: navRoute.meta.title,
+        icon: navRoute.meta.icon,
+        to: navTarget(navRoute.name!),
+        active: isNavActive(navRoute.name!)
     }))
 );
 </script>
@@ -58,7 +66,7 @@ const navItems = computed<NavigationMenuItem[]>(() =>
         <USidebar v-model:open="isSidebarOpen" collapsible="icon" rail breakpoint="sm"
             :ui="{ container: 'bg-default', body: 'p-0', footer: 'p-0' }">
             <template #header="{ state }">
-                <RouterLink :to="navTarget('home')" aria-label="SOC-MATE, home"
+                <RouterLink :to="navTarget('library')" aria-label="SOC-MATE, library"
                     class="flex min-w-0 flex-1 items-center gap-2 p-1.5 font-semibold text-highlighted"
                     :class="state === 'collapsed' && 'justify-center'">
                     <img :src="appStore.isDark ? '/logo-mark-dark.svg' : '/logo-mark.svg'" alt="" class="size-6 shrink-0" />
@@ -92,12 +100,12 @@ const navItems = computed<NavigationMenuItem[]>(() =>
                     <UButton icon="i-lucide-menu" aria-label="Open navigation" color="neutral" variant="ghost"
                         class="sm:hidden" @click="appStore.toggleSidebar()" />
                 </template>
-                <template #right>
-                    <AppSettings />
-                </template>
             </UHeader>
             <div ref="content"
                 class="flex-1 lg:flex lg:flex-col lg:min-h-0 lg:overflow-y-auto p-4 sm:p-6">
+                <UAlert v-if="appStore.storageError" color="warning" variant="subtle" icon="i-lucide-database"
+                    title="Changes can't be saved in this browser"
+                    description="The app works, but new templates, settings and favourites are lost when the page is reloaded." class="mb-4" />
                 <AppError v-if="appStore.error" />
                 <RouterView v-else />
             </div>

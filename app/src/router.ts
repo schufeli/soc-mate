@@ -33,11 +33,35 @@ const routes: Array<RouteRecordRaw> = [
         children: [
             {
                 path: '',
-                name: 'home',
-                component: () => import('@/views/HomeView.vue'),
+                redirect: { name: 'library' }
+            },
+            {
+                path: 'templates/:templateId?',
+                name: 'library',
+                component: () => import('@/views/LibraryView.vue'),
                 meta: {
-                    title: 'Home',
-                    icon: 'i-lucide-house',
+                    title: 'Library',
+                    icon: 'i-lucide-library',
+                    onNavbar: true,
+                }
+            },
+            {
+                path: 'templates/:templateId/edit',
+                name: 'library-edit',
+                component: () => import('@/views/LibraryView.vue')
+            },
+            {
+                path: 'new-template',
+                name: 'library-new',
+                component: () => import('@/views/LibraryView.vue')
+            },
+            {
+                path: 'settings',
+                name: 'settings',
+                component: () => import('@/views/SettingsView.vue'),
+                meta: {
+                    title: 'Settings',
+                    icon: 'i-lucide-settings',
                     onNavbar: true,
                 }
             },

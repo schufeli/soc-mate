@@ -1,0 +1,18 @@
+import type { Settings } from '@/core/settings';
+import type { Template } from '@/core/template';
+import type { TemplateUsage } from '@/core/usage';
+
+/**
+ * Where the app keeps its data. The web app uses IndexedDB; the extension can bring its own adapter.
+ * Load functions return raw stored values, which the caller checks with the core parsers.
+ */
+export interface AppStorage {
+    loadSettings: () => Promise<unknown>;
+    saveSettings: (settings: Settings) => Promise<void>;
+    loadUsage: () => Promise<unknown[]>;
+    saveUsage: (usage: TemplateUsage) => Promise<void>;
+    deleteUsage: (templateId: string) => Promise<void>;
+    loadTemplates: () => Promise<unknown[]>;
+    saveTemplate: (template: Template) => Promise<void>;
+    deleteTemplate: (id: string) => Promise<void>;
+}

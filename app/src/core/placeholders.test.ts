@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPlaceholderKeys, hasPlaceholders, initialValues, renderTemplate, resolveTokens, segmentsToText, validateValues } from '@/core/placeholders';
+import { findPlaceholderKeys, hasPlaceholders, initialValues, renderTemplate, resolveTokens, segmentsToText, syncPlaceholders, validateValues } from '@/core/placeholders';
 import { templateSchema } from '@/core/template';
 import type { FillContext } from '@/core/placeholders';
 
@@ -82,5 +82,23 @@ describe('renderTemplate', () => {
         expect(renderTemplate(plain, {}, ctx)).toEqual([{ kind: 'text', text: 'Closed.' }]);
         expect(hasPlaceholders(plain)).toBe(false);
         expect(hasPlaceholders(template)).toBe(true);
+    });
+});
+
+describe('syncPlaceholders', () => {
+    it('follows the body order and adds new keys as text placeholders', () => {
+        const result = syncPlaceholders('{{b}} {{a}} {{date}}', [{ key: 'a', type: 'number', required: true }]);
+        expect(result).toEqual([
+            { key: 'b', type: 'text', required: false },
+            { key: 'a', type: 'number', required: true }
+        ]);
+    });
+
+    it('keeps configured placeholders that are no longer used, and drops unconfigured ones', () => {
+        const result = syncPlaceholders('none', [
+            { key: 'kept', type: 'text', required: false, label: 'Kept' },
+            { key: 'hashe', type: 'text', required: false }
+        ]);
+        expect(result.map(placeholder => placeholder.key)).toEqual(['kept']);
     });
 });
