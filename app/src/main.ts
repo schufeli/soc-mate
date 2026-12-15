@@ -4,6 +4,7 @@ import { createPinia } from 'pinia';
 import router from '@/router';
 import ui from '@nuxt/ui/vue-plugin';
 import { useAppStore } from '@/stores/app.store';
+import { useBackupStore } from '@/stores/backup.store';
 import { useSettingsStore } from '@/stores/settings.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
@@ -24,9 +25,14 @@ app.config.errorHandler = err => {
 };
 
 /**
- * Settings, usage and personal templates are loaded from the browser storage once, before the
- * first render, so the first copy already uses the analyst's settings. Failures fall back to the defaults.
+ * Settings, usage, personal templates and the backup state are loaded from the browser storage once,
+ * before the first render, so the first copy already uses the analyst's settings. Failures fall back to the defaults.
  */
-await Promise.all([useSettingsStore().load(), useUsageStore().load(), useTemplatesStore().load()]);
+await Promise.all([useSettingsStore().load(), useUsageStore().load(), useTemplatesStore().load(), useBackupStore().load()]);
 
 app.mount('#app');
+
+/**
+ * Asks the browser to keep the data (no prompt in Chromium); the answer is shown in Settings and the backup reminder.
+ */
+void useBackupStore().requestPersistence();

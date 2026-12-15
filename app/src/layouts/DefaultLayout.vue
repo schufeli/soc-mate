@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import router from '@/router';
 import { useAppStore } from '@/stores/app.store';
-import type { NavigationMenuItem } from '@nuxt/ui';
+import { useBackupStore } from '@/stores/backup.store';
+import type { ButtonProps, NavigationMenuItem } from '@nuxt/ui';
 import { storeToRefs } from 'pinia';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { RouteRecordName } from 'vue-router';
 
 const appStore = useAppStore();
+const backupStore = useBackupStore();
 
 const { isSidebarOpen } = storeToRefs(appStore);
 
@@ -60,6 +62,28 @@ const navItems = computed<NavigationMenuItem[]>(() =>
         active: isNavActive(navRoute.name!)
     }))
 );
+
+/**
+ * Whether the export dialog, opened from the backup reminder, is open.
+ */
+const isExportDialogOpen = ref(false);
+
+/**
+ * The backup reminder's text; it adds a warning when the browser refused persistent storage.
+ */
+const reminderDescription = computed(() =>
+    backupStore.persistence === 'not-persisted'
+        ? 'You have changes that haven\'t been exported. This browser may clear its data on its own.'
+        : 'You have changes that haven\'t been exported.'
+);
+
+/**
+ * The backup reminder's actions: open the export dialog, or hide the reminder until the next start.
+ */
+const reminderActions: ButtonProps[] = [
+    { label: 'Export now', icon: 'i-lucide-download', onClick: () => { isExportDialogOpen.value = true; } },
+    { label: 'Later', color: 'neutral', variant: 'ghost', onClick: () => backupStore.dismissReminder() }
+];
 </script>
 <template>
     <div class="flex min-h-dvh lg:h-dvh">
@@ -106,9 +130,18 @@ const navItems = computed<NavigationMenuItem[]>(() =>
                 <UAlert v-if="appStore.storageError" color="warning" variant="subtle" icon="i-lucide-database"
                     title="Changes can't be saved in this browser"
                     description="The app works, but new templates, settings and favourites are lost when the page is reloaded." class="mb-4" />
+                <UAlert v-if="backupStore.isReminderDue" color="neutral" variant="subtle" icon="i-lucide-archive"
+                    title="Back up your templates" :description="reminderDescription" :actions="reminderActions"
+                    class="mb-4" />
                 <AppError v-if="appStore.error" />
                 <RouterView v-else />
             </div>
         </main>
+
+        <UModal v-model:open="isExportDialogOpen" title="Export" description="The file is saved to your downloads.">
+            <template #body>
+                <ExportDialog @done="isExportDialogOpen = false" />
+            </template>
+        </UModal>
     </div>
 </template>

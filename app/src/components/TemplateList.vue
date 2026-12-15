@@ -4,7 +4,7 @@ import { buildLibrary } from '@/core/library';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
 import type { Template } from '@/core/template';
-import type { CommandPaletteGroup, SelectItem } from '@nuxt/ui';
+import type { CommandPaletteGroup, DropdownMenuItem, SelectItem } from '@nuxt/ui';
 
 const props = defineProps<{
     /** ID of the template shown in the detail pane, marked in the list. */
@@ -38,6 +38,27 @@ const category = ref('all');
  * Whether the category dialog is open.
  */
 const isCategoryDialogOpen = ref(false);
+
+/**
+ * Whether the import dialog is open.
+ */
+const isImportDialogOpen = ref(false);
+
+/**
+ * Whether the export dialog is open.
+ */
+const isExportDialogOpen = ref(false);
+
+/**
+ * The ⋯ menu: categories, then import and export.
+ */
+const moreItems: DropdownMenuItem[][] = [
+    [{ label: 'Manage categories', icon: 'i-lucide-tags', onSelect: () => { isCategoryDialogOpen.value = true; } }],
+    [
+        { label: 'Import…', icon: 'i-lucide-upload', onSelect: () => { isImportDialogOpen.value = true; } },
+        { label: 'Export…', icon: 'i-lucide-download', onSelect: () => { isExportDialogOpen.value = true; } }
+    ]
+];
 
 /**
  * A filter on a category that was deleted goes back to all categories.
@@ -94,10 +115,9 @@ defineExpose({ focusSearch });
         <div class="flex items-center gap-2 border-b border-default bg-elevated/50 px-3 py-2">
             <USelect v-model="category" :items="categoryItems" size="sm" class="min-w-0 flex-1"
                 aria-label="Filter by category" />
-            <UTooltip text="Manage categories">
-                <UButton icon="i-lucide-tags" aria-label="Manage categories" size="sm" color="neutral" variant="ghost"
-                    @click="isCategoryDialogOpen = true" />
-            </UTooltip>
+            <UDropdownMenu :items="moreItems">
+                <UButton icon="i-lucide-ellipsis" aria-label="More actions" size="sm" color="neutral" variant="ghost" />
+            </UDropdownMenu>
             <span class="shrink-0 text-xs text-muted">{{ templatesStore.templates.length }} templates</span>
             <UButton icon="i-lucide-plus" label="New" aria-label="New template" size="sm" color="neutral" variant="outline"
                 :to="{ name: 'library-new' }" />
@@ -122,6 +142,19 @@ defineExpose({ focusSearch });
             description="Rename or delete your own categories. Starter categories can't be changed.">
             <template #body>
                 <CategoryManager />
+            </template>
+        </UModal>
+
+        <UModal v-model:open="isImportDialogOpen" title="Import"
+            description="Templates are compared with your library before anything changes." :ui="{ content: 'max-w-2xl' }">
+            <template #body>
+                <ImportDialog @done="isImportDialogOpen = false" />
+            </template>
+        </UModal>
+
+        <UModal v-model:open="isExportDialogOpen" title="Export" description="The file is saved to your downloads.">
+            <template #body>
+                <ExportDialog @done="isExportDialogOpen = false" />
             </template>
         </UModal>
     </div>

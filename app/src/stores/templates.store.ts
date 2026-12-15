@@ -4,6 +4,7 @@ import { createCategory, sortCategories } from '@/core/category';
 import { parsePersonalCategories, parsePersonalTemplates, parseTemplateFile } from '@/core/parser';
 import { createTemplateSearch } from '@/core/search';
 import { useAppStore } from '@/stores/app.store';
+import { useBackupStore } from '@/stores/backup.store';
 import { useFillStore } from '@/stores/fill.store';
 import { useUsageStore } from '@/stores/usage.store';
 import { dexieStorage } from '@/storage/dexieStorage';
@@ -123,6 +124,7 @@ export const useTemplatesStore = defineStore('templates', () => {
         personalCategories.value = [...personalCategories.value, category];
         try {
             await dexieStorage.saveCategory(category);
+            await useBackupStore().markChanged();
         } catch (err) {
             useAppStore().setStorageError(err);
         }
@@ -139,6 +141,7 @@ export const useTemplatesStore = defineStore('templates', () => {
         personalCategories.value = personalCategories.value.map(category => category.id === id ? next : category);
         try {
             await dexieStorage.saveCategory(next);
+            await useBackupStore().markChanged();
         } catch (err) {
             useAppStore().setStorageError(err);
         }
@@ -160,6 +163,7 @@ export const useTemplatesStore = defineStore('templates', () => {
         try {
             await Promise.all(moved.map(template => dexieStorage.saveTemplate(template)));
             await dexieStorage.deleteCategory(id);
+            await useBackupStore().markChanged();
         } catch (err) {
             useAppStore().setStorageError(err);
         }
@@ -177,10 +181,30 @@ export const useTemplatesStore = defineStore('templates', () => {
         try {
             await dexieStorage.saveTemplate(template);
             if (renamedFrom) await dexieStorage.deleteTemplate(renamedFrom);
+            await useBackupStore().markChanged();
         } catch (err) {
             useAppStore().setStorageError(err);
         }
         if (renamedFrom) await useUsageStore().rename(renamedFrom, template.id);
+    }
+
+    /**
+     * Saves imported templates (new or replacing personal ones) and adds the imported categories.
+     */
+    async function importTemplates(imported: Template[], newCategories: Category[]) {
+        const ids = new Set(imported.map(template => template.id));
+        personal.value = [...personal.value.filter(template => !ids.has(template.id)), ...imported];
+        personalCategories.value = [...personalCategories.value, ...newCategories];
+        ids.forEach(id => useFillStore().reset(id));
+        try {
+            await Promise.all([
+                ...imported.map(template => dexieStorage.saveTemplate(template)),
+                ...newCategories.map(category => dexieStorage.saveCategory(category))
+            ]);
+            if (imported.length || newCategories.length) await useBackupStore().markChanged();
+        } catch (err) {
+            useAppStore().setStorageError(err);
+        }
     }
 
     /**
@@ -191,6 +215,7 @@ export const useTemplatesStore = defineStore('templates', () => {
         useFillStore().reset(id);
         try {
             await dexieStorage.deleteTemplate(id);
+            await useBackupStore().markChanged();
         } catch (err) {
             useAppStore().setStorageError(err);
         }
@@ -198,7 +223,7 @@ export const useTemplatesStore = defineStore('templates', () => {
     }
 
     return {
-        templates, categories, issues, search, load, getById, sourceOf, categoryLabel, save, remove,
-        isPersonalCategory, templateCountIn, addCategory, renameCategory, removeCategory
+        templates, personal, categories, personalCategories, issues, search, load, getById, sourceOf, categoryLabel, save, remove,
+        isPersonalCategory, templateCountIn, addCategory, renameCategory, removeCategory, importTemplates
     };
 });

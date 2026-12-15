@@ -197,7 +197,7 @@ defineShortcuts(computed(() => isEditing.value
     : {
         '/': () => list.value?.focusSearch(),
         meta_k: { usingInput: true, handler: () => list.value?.focusSearch() },
-        meta_enter: { usingInput: true, handler: () => { if (template.value) copy(template.value); } },
+        meta_enter: isInPopup.value ? undefined : { usingInput: true, handler: () => { if (template.value) copy(template.value); } },
         escape: isInPopup.value ? undefined : { usingInput: true, handler: () => { clear(); } }
     }));
 </script>

@@ -1,3 +1,4 @@
+import type { BackupState } from '@/core/backup';
 import type { Settings } from '@/core/settings';
 import type { Category, Template } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
@@ -18,4 +19,6 @@ export interface AppStorage {
     loadCategories: () => Promise<unknown[]>;
     saveCategory: (category: Category) => Promise<void>;
     deleteCategory: (id: string) => Promise<void>;
+    loadBackupState: () => Promise<unknown>;
+    saveBackupState: (state: BackupState) => Promise<void>;
 }

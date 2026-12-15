@@ -91,5 +91,18 @@ export const useUsageStore = defineStore('usage', () => {
         }
     }
 
-    return { usage, load, isFavourite, toggleFavourite, recordUse, rename, forget };
+    /**
+     * Saves usage records merged from an imported backup.
+     */
+    async function importUsage(records: TemplateUsage[]) {
+        const ids = new Set(records.map(entry => entry.templateId));
+        usage.value = [...usage.value.filter(entry => !ids.has(entry.templateId)), ...records];
+        try {
+            await Promise.all(records.map(entry => dexieStorage.saveUsage(entry)));
+        } catch (err) {
+            useAppStore().setStorageError(err);
+        }
+    }
+
+    return { usage, load, isFavourite, toggleFavourite, recordUse, rename, forget, importUsage };
 });
