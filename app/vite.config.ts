@@ -4,9 +4,14 @@ import vue from '@vitejs/plugin-vue';
 import ui from '@nuxt/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 // https://vite.dev/config/
 export default defineConfig({
+    define: {
+        // Shown on the About page; declared in src/env.d.ts.
+        __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')).version)
+    },
     devtools: {
         // Remove this `apply` property to enable devtools for build as well
         apply: 'serve',

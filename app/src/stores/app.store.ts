@@ -11,6 +11,11 @@ export const useAppStore = defineStore('app', () => {
     const isSidebarOpen = useLocalStorage('sidebar-open', false);
 
     /**
+     * Whether the analyst closed the first-start hint above the library list.
+     */
+    const isHintDismissed = useLocalStorage('first-start-hint-dismissed', false);
+
+    /**
      * Shares the color mode state with Nuxt UI (same default storage key).
      */
     const colorMode = useColorMode({ emitAuto: true });
@@ -44,6 +49,13 @@ export const useAppStore = defineStore('app', () => {
      */
     function toggleSidebar() {
         isSidebarOpen.value = !isSidebarOpen.value;
+    }
+
+    /**
+     * Hides the first-start hint for good.
+     */
+    function dismissHint() {
+        isHintDismissed.value = true;
     }
 
     /**
@@ -82,5 +94,7 @@ export const useAppStore = defineStore('app', () => {
         storageError.value = err instanceof Error ? err : new Error(String(err));
     }
 
-    return { isSidebarOpen, theme, isDark, error, storageError, toggleSidebar, setTheme, toggleTheme, setError, clearError, setStorageError };
+    return {
+        isSidebarOpen, isHintDismissed, theme, isDark, error, storageError, toggleSidebar, dismissHint, setTheme, toggleTheme, setError, clearError, setStorageError
+    };
 });

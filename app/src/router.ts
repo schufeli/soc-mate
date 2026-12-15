@@ -66,6 +66,16 @@ const routes: Array<RouteRecordRaw> = [
                 }
             },
             {
+                path: 'about',
+                name: 'about',
+                component: () => import('@/views/AboutView.vue'),
+                meta: {
+                    title: 'About',
+                    icon: 'i-lucide-info',
+                    onNavbar: true,
+                }
+            },
+            {
                 path: ':pathMatch(.*)*',
                 name: 'not-found',
                 component: () => import('@/views/NotFoundView.vue')

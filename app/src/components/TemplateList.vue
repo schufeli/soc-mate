@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { buildLibrary } from '@/core/library';
+import { FIRST_START_SHORTCUTS } from '@/constants/shortcuts.constant';
+import { useAppStore } from '@/stores/app.store';
 import { useSourceStore } from '@/stores/source.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
@@ -17,6 +19,7 @@ const emit = defineEmits<{
     select: [template: Template];
 }>();
 
+const appStore = useAppStore();
 const sourceStore = useSourceStore();
 const templatesStore = useTemplatesStore();
 const usageStore = useUsageStore();
@@ -157,6 +160,17 @@ defineExpose({ focusSearch });
 
 <template>
     <div ref="root" class="flex min-h-0 flex-col rounded-md border border-default bg-default">
+        <UAlert v-if="!appStore.isHintDismissed" color="neutral" variant="subtle" icon="i-lucide-keyboard"
+            title="Works with the keyboard" close class="rounded-none border-b border-default"
+            :ui="{ root: 'ring-0' }" @update:open="appStore.dismissHint()">
+            <template #description>
+                <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span v-for="shortcut in FIRST_START_SHORTCUTS" :key="shortcut.label" class="flex items-center gap-1">
+                        <UKbd v-for="key in shortcut.keys" :key="key" :value="key" /> {{ shortcut.label }}
+                    </span>
+                </span>
+            </template>
+        </UAlert>
         <div class="flex items-center gap-2 border-b border-default bg-elevated/50 px-3 py-2">
             <USelect v-model="category" :items="categoryItems" size="sm" class="min-w-0 flex-1"
                 aria-label="Filter by category" />
