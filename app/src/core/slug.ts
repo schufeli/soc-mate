@@ -15,3 +15,13 @@ export function toSlug(title: string): string {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
 }
+
+/**
+ * Makes an ID unique among the taken ones by appending `-2`, `-3`, … on a collision.
+ */
+export function uniqueSlug(base: string, taken: ReadonlySet<string>): string {
+    if (!taken.has(base)) return base;
+    let suffix = 2;
+    while (taken.has(`${base}-${suffix}`)) suffix++;
+    return `${base}-${suffix}`;
+}

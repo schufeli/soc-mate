@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SLUG_PATTERN, toSlug } from '@/core/slug';
+import { SLUG_PATTERN, toSlug, uniqueSlug } from '@/core/slug';
 
 describe('toSlug', () => {
     it('turns a title into a readable slug', () => {
@@ -22,5 +22,16 @@ describe('toSlug', () => {
         for (const title of ['A', 'Hash: SHA256 / MD5', '2026 Q4 report', 'ä_ö_ü']) {
             expect(toSlug(title)).toMatch(SLUG_PATTERN);
         }
+    });
+});
+
+describe('uniqueSlug', () => {
+    it('keeps a free slug', () => {
+        expect(uniqueSlug('vt', new Set(['other']))).toBe('vt');
+    });
+
+    it('appends the first free suffix on a collision', () => {
+        expect(uniqueSlug('vt', new Set(['vt']))).toBe('vt-2');
+        expect(uniqueSlug('vt', new Set(['vt', 'vt-2', 'vt-3']))).toBe('vt-4');
     });
 });

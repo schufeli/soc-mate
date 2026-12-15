@@ -1,0 +1,59 @@
+{
+  "$schema": "./template-file.schema.json",
+  "schemaVersion": 1,
+  "name": "SOC-MATE Example Set",
+  "updated": "2026-12-15",
+  "categories": [
+    { "id": "malware", "label": "Malware Analysis" },
+    { "id": "phishing", "label": "Phishing" },
+    { "id": "general", "label": "General" }
+  ],
+  "templates": [
+    {
+      "id": "example-vt-hash-verdict",
+      "title": "Example: VirusTotal hash verdict",
+      "category": "malware",
+      "tags": ["example", "virustotal", "hash"],
+      "body": "SHA256 {{hash}} was checked on VirusTotal; {{detections}} of {{total}} vendors flagged it as {{verdict}}.",
+      "placeholders": [
+        { "key": "hash", "label": "SHA256", "type": "text", "required": true, "default": "{{clipboard}}" },
+        { "key": "detections", "label": "Detections", "type": "number", "required": true },
+        { "key": "total", "label": "Total vendors", "type": "number", "default": "70" },
+        { "key": "verdict", "label": "Verdict", "type": "select", "options": ["malicious", "suspicious", "clean"], "default": "malicious" }
+      ]
+    },
+    {
+      "id": "example-phishing-url-blocked",
+      "title": "Example: Phishing URL blocked",
+      "category": "phishing",
+      "tags": ["example", "url", "proxy"],
+      "defang": "always",
+      "body": "On {{date}} at {{time}} the URL {{url}} was added to the proxy block list.\nReported by: {{reporter}}\n\nNotes:\n{{notes}}",
+      "placeholders": [
+        { "key": "url", "label": "URL", "required": true, "default": "{{clipboard}}" },
+        { "key": "reporter", "label": "Reporter email", "required": true },
+        { "key": "notes", "label": "Notes", "type": "multiline" }
+      ]
+    },
+    {
+      "id": "example-internal-ip-lookup",
+      "title": "Example: Internal host lookup",
+      "category": "general",
+      "tags": ["example", "asset", "ip"],
+      "defang": "never",
+      "body": "Host {{ip}} belongs to {{owner}} and is located in {{site}}.",
+      "placeholders": [
+        { "key": "ip", "label": "Internal IP", "required": true, "default": "{{clipboard}}" },
+        { "key": "owner", "label": "Owner" },
+        { "key": "site", "label": "Site", "type": "select", "options": ["Head office", "Branch", "Data centre", "Cloud"] }
+      ]
+    },
+    {
+      "id": "example-closed-false-positive",
+      "title": "Example: Closed as false positive",
+      "category": "general",
+      "tags": ["example", "closure"],
+      "body": "Reviewed on {{date}}. The alert was triggered by expected activity and is closed as a false positive. No further action required."
+    }
+  ]
+}
