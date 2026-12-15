@@ -1,5 +1,5 @@
 import type { Settings } from '@/core/settings';
-import type { Template } from '@/core/template';
+import type { Category, Template } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
 
 /**
@@ -15,4 +15,7 @@ export interface AppStorage {
     loadTemplates: () => Promise<unknown[]>;
     saveTemplate: (template: Template) => Promise<void>;
     deleteTemplate: (id: string) => Promise<void>;
+    loadCategories: () => Promise<unknown[]>;
+    saveCategory: (category: Category) => Promise<void>;
+    deleteCategory: (id: string) => Promise<void>;
 }

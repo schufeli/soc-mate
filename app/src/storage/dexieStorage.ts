@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import type { EntityTable } from 'dexie';
 import type { AppStorage } from '@/core/storage';
 import type { Settings } from '@/core/settings';
-import type { Template } from '@/core/template';
+import type { Category, Template } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
 
 /**
@@ -14,12 +14,14 @@ interface SettingsRow {
 }
 
 /**
- * The browser database: settings, usage and personal templates. Version 2 added the templates.
+ * The browser database: settings, usage, personal templates and personal categories.
+ * Version 2 added the templates, version 3 the categories.
  */
 const db = new Dexie('soc-mate') as Dexie & {
     settings: EntityTable<SettingsRow, 'key'>;
     usage: EntityTable<TemplateUsage, 'templateId'>;
     templates: EntityTable<Template, 'id'>;
+    categories: EntityTable<Category, 'id'>;
 };
 
 db.version(1).stores({
@@ -29,6 +31,10 @@ db.version(1).stores({
 
 db.version(2).stores({
     templates: '&id'
+});
+
+db.version(3).stores({
+    categories: '&id'
 });
 
 /**
@@ -43,5 +49,8 @@ export const dexieStorage: AppStorage = {
     deleteUsage: templateId => db.usage.delete(templateId),
     loadTemplates: () => db.templates.toArray(),
     saveTemplate: async template => { await db.templates.put(template); },
-    deleteTemplate: id => db.templates.delete(id)
+    deleteTemplate: id => db.templates.delete(id),
+    loadCategories: () => db.categories.toArray(),
+    saveCategory: async category => { await db.categories.put(category); },
+    deleteCategory: id => db.categories.delete(id)
 };

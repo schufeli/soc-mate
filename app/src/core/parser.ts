@@ -204,3 +204,13 @@ export function parsePersonalTemplates(values: unknown[]): Template[] {
         return result.success ? [result.data] : [];
     });
 }
+
+/**
+ * Reads the stored personal categories, dropping any that cannot be read at all.
+ */
+export function parsePersonalCategories(values: unknown[]): Category[] {
+    return values.flatMap(value => {
+        const result = categorySchema.safeParse(value);
+        return result.success ? [result.data] : [];
+    });
+}

@@ -1,6 +1,7 @@
 import { computed, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
-import { parsePersonalTemplates, parseTemplateFile } from '@/core/parser';
+import { createCategory, sortCategories } from '@/core/category';
+import { parsePersonalCategories, parsePersonalTemplates, parseTemplateFile } from '@/core/parser';
 import { createTemplateSearch } from '@/core/search';
 import { useAppStore } from '@/stores/app.store';
 import { useFillStore } from '@/stores/fill.store';
@@ -40,9 +41,19 @@ export const useTemplatesStore = defineStore('templates', () => {
     });
 
     /**
-     * The categories for the filter and the template header.
+     * The starter set's categories; read-only.
      */
-    const categories = shallowRef<Category[]>(parsed.ok ? parsed.file.categories : []);
+    const starterCategories = parsed.ok ? parsed.file.categories : [];
+
+    /**
+     * The analyst's own categories, kept in the browser storage.
+     */
+    const personalCategories = shallowRef<Category[]>([]);
+
+    /**
+     * All categories for the filter, the editor and the template header, sorted by label.
+     */
+    const categories = computed(() => sortCategories([...starterCategories, ...personalCategories.value]));
 
     /**
      * Problems found in the starter set; logged once, since only the developer can fix them.
@@ -56,11 +67,14 @@ export const useTemplatesStore = defineStore('templates', () => {
     const search = computed(() => createTemplateSearch(templates.value));
 
     /**
-     * Reads the personal templates; unreadable ones are dropped.
+     * Reads the personal templates and categories; unreadable ones are dropped.
      */
     async function load() {
         try {
-            personal.value = parsePersonalTemplates(await dexieStorage.loadTemplates());
+            const [storedTemplates, storedCategories] = await Promise.all([dexieStorage.loadTemplates(), dexieStorage.loadCategories()]);
+            personal.value = parsePersonalTemplates(storedTemplates);
+            const starterIds = new Set(starterCategories.map(category => category.id));
+            personalCategories.value = parsePersonalCategories(storedCategories).filter(category => !starterIds.has(category.id));
         } catch (err) {
             useAppStore().setStorageError(err);
         }
@@ -85,6 +99,70 @@ export const useTemplatesStore = defineStore('templates', () => {
      */
     function categoryLabel(id: string | undefined): string {
         return categories.value.find(category => category.id === id)?.label ?? 'Uncategorised';
+    }
+
+    /**
+     * Whether a category is the analyst's own, which can be renamed and deleted.
+     */
+    function isPersonalCategory(id: string): boolean {
+        return personalCategories.value.some(category => category.id === id);
+    }
+
+    /**
+     * How many templates are in a category.
+     */
+    function templateCountIn(categoryId: string): number {
+        return templates.value.filter(template => template.category === categoryId).length;
+    }
+
+    /**
+     * Creates a personal category; its ID is made from the label. The label must be checked first.
+     */
+    async function addCategory(label: string): Promise<Category> {
+        const category = createCategory(label, categories.value);
+        personalCategories.value = [...personalCategories.value, category];
+        try {
+            await dexieStorage.saveCategory(category);
+        } catch (err) {
+            useAppStore().setStorageError(err);
+        }
+        return category;
+    }
+
+    /**
+     * Changes a personal category's label; its ID stays, so its templates need no change.
+     */
+    async function renameCategory(id: string, label: string) {
+        const current = personalCategories.value.find(category => category.id === id);
+        if (!current) return;
+        const next = { ...current, label: label.trim() };
+        personalCategories.value = personalCategories.value.map(category => category.id === id ? next : category);
+        try {
+            await dexieStorage.saveCategory(next);
+        } catch (err) {
+            useAppStore().setStorageError(err);
+        }
+    }
+
+    /**
+     * Deletes a personal category; its templates become Uncategorised.
+     */
+    async function removeCategory(id: string) {
+        if (!isPersonalCategory(id)) return;
+        const moved = personal.value.filter(template => template.category === id).map(template => {
+            const next = { ...template };
+            delete next.category;
+            return next;
+        });
+        const movedIds = new Set(moved.map(template => template.id));
+        personal.value = [...personal.value.filter(template => !movedIds.has(template.id)), ...moved];
+        personalCategories.value = personalCategories.value.filter(category => category.id !== id);
+        try {
+            await Promise.all(moved.map(template => dexieStorage.saveTemplate(template)));
+            await dexieStorage.deleteCategory(id);
+        } catch (err) {
+            useAppStore().setStorageError(err);
+        }
     }
 
     /**
@@ -119,5 +197,8 @@ export const useTemplatesStore = defineStore('templates', () => {
         await useUsageStore().forget(id);
     }
 
-    return { templates, categories, issues, search, load, getById, sourceOf, categoryLabel, save, remove };
+    return {
+        templates, categories, issues, search, load, getById, sourceOf, categoryLabel, save, remove,
+        isPersonalCategory, templateCountIn, addCategory, renameCategory, removeCategory
+    };
 });

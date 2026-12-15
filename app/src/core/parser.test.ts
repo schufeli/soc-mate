@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parsePersonalTemplates, parseTemplateFile, validateTemplate } from '@/core/parser';
+import { parsePersonalCategories, parsePersonalTemplates, parseTemplateFile, validateTemplate } from '@/core/parser';
 
 /**
  * A minimal valid file; tests override parts of it.
@@ -191,5 +191,12 @@ describe('parsePersonalTemplates', () => {
     it('reads stored templates and drops unreadable ones', () => {
         const templates = parsePersonalTemplates([{ id: 'a', title: 'A', body: 'x' }, { id: 'B', title: 'Bad', body: 'x' }, null]);
         expect(templates.map(template => template.id)).toEqual(['a']);
+    });
+});
+
+describe('parsePersonalCategories', () => {
+    it('reads stored categories and drops unreadable ones', () => {
+        const categories = parsePersonalCategories([{ id: 'net', label: 'Network' }, { id: 'Bad ID', label: 'Bad' }, { id: 'x' }]);
+        expect(categories).toEqual([{ id: 'net', label: 'Network' }]);
     });
 });

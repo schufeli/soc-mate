@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, toRaw, useTemplateRef, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import { useEventListener, useNow } from '@vueuse/core';
+import { validateCategoryLabel } from '@/core/category';
 import { shouldDefang } from '@/core/defang';
 import { validateTemplate } from '@/core/parser';
 import { initialValues, renderTemplate, syncPlaceholders } from '@/core/placeholders';
@@ -182,6 +183,20 @@ const segments = computed(() => {
 const labels = computed(() => Object.fromEntries(draft.value.placeholders.map(placeholder => [placeholder.key, placeholder.label ?? placeholder.key])));
 
 /**
+ * Creates a category typed into the category field and selects it. It is saved right away,
+ * even if this edit is cancelled. A name that exists already selects that category.
+ */
+async function createCategory(label: string) {
+    if (validateCategoryLabel(label, templatesStore.categories)) {
+        const lower = label.trim().toLowerCase();
+        const existing = templatesStore.categories.find(item => item.label.trim().toLowerCase() === lower);
+        if (existing) category.value = existing.id;
+        return;
+    }
+    category.value = (await templatesStore.addCategory(label)).id;
+}
+
+/**
  * A new template's ID follows its title until it is typed by hand.
  */
 watch(() => draft.value.title, title => {
@@ -301,7 +316,8 @@ defineExpose({ save, focusField });
                         spellcheck="false" @update:model-value="setId(String($event))" />
                 </UFormField>
                 <UFormField label="Category">
-                    <USelect v-model="category" :items="categoryItems" class="w-full" />
+                    <USelectMenu v-model="category" :items="categoryItems" value-key="value" create-item class="w-full"
+                        @create="createCategory" />
                 </UFormField>
                 <UFormField label="Defanging">
                     <USelect v-model="draft.defang" :items="defangItems" class="w-full" />
