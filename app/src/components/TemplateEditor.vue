@@ -398,7 +398,7 @@ defineExpose({ save, focusField });
 
         <UModal :open="isLeaveDialogOpen" title="Discard changes?"
             description="This template has changes that are not saved."
-            @update:open="open => { if (!open) answer(false); }">
+            @update:open="(open: boolean) => { if (!open) answer(false); }">
             <template #footer>
                 <div class="flex w-full justify-end gap-2">
                     <UButton label="Keep editing" color="neutral" variant="outline" @click="answer(false)" />

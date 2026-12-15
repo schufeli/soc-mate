@@ -38,8 +38,9 @@ jobs:
       - name: Lint
         run: yarn lint
 
-      - name: Type check
-        run: yarn typecheck
+      # The build generates components.d.ts and auto-imports.d.ts (gitignored), which the type check needs.
+      - name: Build and type check
+        run: yarn build
 
       - name: Unit tests
         run: yarn test
