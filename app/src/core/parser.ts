@@ -196,12 +196,24 @@ export function validateTemplate(input: unknown, takenIds: ReadonlySet<string>, 
 }
 
 /**
- * Reads the stored personal templates, dropping any that cannot be read at all.
+ * A stored personal template and, for a customised copy, the fingerprint of the version it was based on.
  */
-export function parsePersonalTemplates(values: unknown[]): Template[] {
+export interface PersonalTemplate {
+    template: Template;
+    basedOn?: string;
+}
+
+/**
+ * Reads the stored personal templates, dropping any that cannot be read at all.
+ * `basedOn` is taken off before the template is checked with the file rules.
+ */
+export function parsePersonalTemplates(values: unknown[]): PersonalTemplate[] {
     return values.flatMap(value => {
-        const result = templateSchema.safeParse(value);
-        return result.success ? [result.data] : [];
+        if (typeof value !== 'object' || value === null) return [];
+        const { basedOn, ...rest } = value as Record<string, unknown>;
+        const result = templateSchema.safeParse(rest);
+        if (!result.success) return [];
+        return [typeof basedOn === 'string' && basedOn ? { template: result.data, basedOn } : { template: result.data }];
     });
 }
 

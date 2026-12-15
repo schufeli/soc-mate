@@ -107,6 +107,18 @@ export type Template = z.infer<typeof templateSchema>;
 export type TemplateFile = z.infer<typeof templateFileSchema>;
 
 /**
+ * Where a template comes from: the default starter set, the team URL, written by the analyst,
+ * or a personal copy of a starter/team template with the same ID.
+ */
+export type TemplateSource = 'starter' | 'team' | 'personal' | 'customised';
+
+/**
+ * A personal template as stored. `basedOn` is the fingerprint of the starter/team version a
+ * customised copy was made from; it is never part of a template file.
+ */
+export type StoredTemplate = Template & { basedOn?: string };
+
+/**
  * JSON Schema of the template file, published for hand editing (autocompletion in editors).
  * Describes the file as written, so fields with a default are optional.
  */

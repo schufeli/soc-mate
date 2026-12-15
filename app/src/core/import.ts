@@ -1,3 +1,4 @@
+import { stableJson } from '@/core/fingerprint';
 import { uniqueSlug } from '@/core/slug';
 import type { Category, Template, TemplateFile } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
@@ -14,8 +15,8 @@ export type ImportChoice = 'replace' | 'keep-mine' | 'keep-both';
 export interface ImportItem {
     template: Template;
     status: 'new' | 'identical' | 'conflict';
-    /** Whose template has the same ID; starter templates cannot be replaced. */
-    conflictWith?: 'personal' | 'starter';
+    /** Whose template has the same ID: a personal one, or one from the template URL (replacing it customises it). */
+    conflictWith?: 'personal' | 'source';
     existing?: Template;
 }
 
@@ -44,15 +45,6 @@ export interface ImportResult {
     templates: Template[];
     categories: Category[];
     idMap: Record<string, string>;
-}
-
-/**
- * JSON with sorted keys, to compare templates regardless of key order.
- */
-function stableJson(value: unknown): string {
-    return JSON.stringify(value, (_key, item: unknown) => item && typeof item === 'object' && !Array.isArray(item)
-        ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
-        : item);
 }
 
 /**
@@ -88,15 +80,15 @@ export function planImport(file: Pick<TemplateFile, 'templates' | 'categories'>,
         const current = byId.get(template.id);
         if (!current) return { template, status: 'new' };
         if (stableJson(current) === stableJson(template)) return { template, status: 'identical', existing: current };
-        return { template, status: 'conflict', conflictWith: existing.personalIds.has(template.id) ? 'personal' : 'starter', existing: current };
+        return { template, status: 'conflict', conflictWith: existing.personalIds.has(template.id) ? 'personal' : 'source', existing: current };
     });
 
     return { items, categories: added };
 }
 
 /**
- * Applies the analyst's choices (Keep mine where none is given). A starter template is never
- * replaced; Replace then keeps the starter one.
+ * Applies the analyst's choices (Keep mine where none is given). Replacing a template from the
+ * template URL saves the imported one as a customised copy with the same ID.
  */
 export function applyImport(plan: ImportPlan, choices: Record<string, ImportChoice>, existingIds: ReadonlySet<string>): ImportResult {
     const taken = new Set([...existingIds, ...plan.items.map(item => item.template.id)]);
@@ -111,7 +103,7 @@ export function applyImport(plan: ImportPlan, choices: Record<string, ImportChoi
         if (item.status !== 'conflict') continue;
 
         const choice = choices[item.template.id] ?? 'keep-mine';
-        if (choice === 'replace' && item.conflictWith === 'personal') {
+        if (choice === 'replace') {
             templates.push(item.template);
         } else if (choice === 'keep-both') {
             const id = uniqueSlug(item.template.id, taken);

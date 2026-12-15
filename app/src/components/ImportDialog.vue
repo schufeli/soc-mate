@@ -87,24 +87,21 @@ const counts = computed(() => ({
 const issues = computed(() => result.value?.issues ?? []);
 
 /**
- * The choices for one conflict; a starter template cannot be replaced.
+ * The choices for one conflict; replacing a starter/team template makes a customised copy of it.
  */
 function choiceItems(item: ImportItem): RadioGroupItem[] {
     return [
-        ...(item.conflictWith === 'personal' ? [{ label: 'Replace', value: 'replace' }] : []),
+        { label: item.conflictWith === 'source' ? 'Replace (customise)' : 'Replace', value: 'replace' },
         { label: 'Keep mine', value: 'keep-mine' },
         { label: 'Keep both', value: 'keep-both' }
     ];
 }
 
 /**
- * Sets the same choice for every conflict; Replace keeps starter templates.
+ * Sets the same choice for every conflict.
  */
 function applyToAll(choice: ImportChoice) {
-    choices.value = Object.fromEntries(conflicts.value.map(item => [
-        item.template.id,
-        choice === 'replace' && item.conflictWith === 'starter' ? 'keep-mine' : choice
-    ]));
+    choices.value = Object.fromEntries(conflicts.value.map(item => [item.template.id, choice]));
 }
 
 /**
@@ -183,8 +180,7 @@ defineShortcuts({
                         class="flex flex-col gap-2 rounded-md border border-default p-3">
                         <div class="flex items-center gap-2">
                             <span class="min-w-0 flex-1 truncate text-sm">{{ item.template.title }}</span>
-                            <UBadge :label="item.conflictWith === 'starter' ? 'Starter' : 'Personal'" color="neutral"
-                                :variant="item.conflictWith === 'starter' ? 'subtle' : 'outline'" size="sm" />
+                            <SourceBadge :source="templatesStore.sourceOf(item.template.id)" />
                         </div>
                         <URadioGroup :model-value="choices[item.template.id] ?? 'keep-mine'" :items="choiceItems(item)"
                             orientation="horizontal" size="sm" :aria-label="`Resolve ${item.template.title}`"
@@ -195,7 +191,7 @@ defineShortcuts({
 
             <section v-if="result.kind === 'backup'" class="flex flex-col gap-3">
                 <USwitch v-model="restoreSettings" label="Restore settings"
-                    description="Replaces the current defanging and date & time settings." />
+                    description="Replaces the current defanging, date & time and template source settings." />
                 <USwitch v-model="restoreUsage" label="Restore favourites and usage"
                     description="Merged with the current ones: nothing is lost." />
             </section>

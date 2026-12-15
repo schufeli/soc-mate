@@ -4,6 +4,7 @@ import type { DateTimeSettings } from '@/core/datetime';
 
 /**
  * The personal app settings (the theme is kept separately by the color mode).
+ * `templateUrl` is the team URL; empty means the default starter set.
  * Every field falls back to its default on its own, so stored data from an older
  * or broken version never resets the other settings.
  */
@@ -13,7 +14,8 @@ export const settingsSchema = z.object({
     dateTimePreset: z.enum(['iso', 'dotted', 'us', 'custom']).catch('iso'),
     customDateFormat: z.string().trim().min(1).catch('YYYY-MM-DD'),
     customTimeFormat: z.string().trim().min(1).catch('HH:mm'),
-    showZone: z.boolean().catch(true)
+    showZone: z.boolean().catch(true),
+    templateUrl: z.string().trim().catch('')
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

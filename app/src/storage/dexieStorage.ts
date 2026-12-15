@@ -3,7 +3,8 @@ import type { EntityTable } from 'dexie';
 import type { AppStorage } from '@/core/storage';
 import type { BackupState } from '@/core/backup';
 import type { Settings } from '@/core/settings';
-import type { Category, Template } from '@/core/template';
+import type { StoredSourceCache } from '@/core/source';
+import type { Category, StoredTemplate } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
 
 /**
@@ -23,13 +24,21 @@ interface BackupRow {
 }
 
 /**
- * The browser database: settings (with the backup state as a second row), usage, personal templates
- * and personal categories. Version 2 added the templates, version 3 the categories.
+ * The last good copy of the template URL's file, kept as a third row of the settings table.
+ */
+interface SourceCacheRow {
+    key: 'template-source';
+    value: StoredSourceCache;
+}
+
+/**
+ * The browser database: settings (with the backup state and the template URL cache as further rows),
+ * usage, personal templates and personal categories. Version 2 added the templates, version 3 the categories.
  */
 const db = new Dexie('soc-mate') as Dexie & {
-    settings: EntityTable<SettingsRow | BackupRow, 'key'>;
+    settings: EntityTable<SettingsRow | BackupRow | SourceCacheRow, 'key'>;
     usage: EntityTable<TemplateUsage, 'templateId'>;
-    templates: EntityTable<Template, 'id'>;
+    templates: EntityTable<StoredTemplate, 'id'>;
     categories: EntityTable<Category, 'id'>;
 };
 
@@ -63,5 +72,7 @@ export const dexieStorage: AppStorage = {
     saveCategory: async category => { await db.categories.put(category); },
     deleteCategory: id => db.categories.delete(id),
     loadBackupState: async () => (await db.settings.get('backup'))?.value,
-    saveBackupState: async state => { await db.settings.put({ key: 'backup', value: state }); }
+    saveBackupState: async state => { await db.settings.put({ key: 'backup', value: state }); },
+    loadSourceCache: async () => (await db.settings.get('template-source'))?.value,
+    saveSourceCache: async cache => { await db.settings.put({ key: 'template-source', value: cache }); }
 };

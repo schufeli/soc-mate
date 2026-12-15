@@ -5,7 +5,7 @@ describe('parseSettings', () => {
     it('uses the defaults for nothing stored', () => {
         expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS);
         expect(DEFAULT_SETTINGS).toEqual({
-            defang: true, timeZone: 'utc', dateTimePreset: 'iso', customDateFormat: 'YYYY-MM-DD', customTimeFormat: 'HH:mm', showZone: true
+            defang: true, timeZone: 'utc', dateTimePreset: 'iso', customDateFormat: 'YYYY-MM-DD', customTimeFormat: 'HH:mm', showZone: true, templateUrl: ''
         });
     });
 

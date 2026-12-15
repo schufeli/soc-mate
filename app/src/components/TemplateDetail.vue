@@ -4,9 +4,11 @@ import { useNow } from '@vueuse/core';
 import { shouldDefang } from '@/core/defang';
 import { useFillStore } from '@/stores/fill.store';
 import { useSettingsStore } from '@/stores/settings.store';
+import { useSourceStore } from '@/stores/source.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
 import type { Template } from '@/core/template';
+import type { ButtonProps } from '@nuxt/ui';
 
 const props = withDefaults(defineProps<{
     /** The template to fill. */
@@ -28,6 +30,7 @@ const emit = defineEmits<{
 
 const fillStore = useFillStore();
 const settingsStore = useSettingsStore();
+const sourceStore = useSourceStore();
 const templatesStore = useTemplatesStore();
 const usageStore = useUsageStore();
 
@@ -72,20 +75,71 @@ const segments = computed(() => fillStore.preview(props.template, now.value));
 const isFavourite = computed(() => usageStore.isFavourite(props.template.id));
 
 /**
- * Whether this is the analyst's own template, which can be edited and deleted.
+ * Where the template comes from.
  */
-const isPersonal = computed(() => templatesStore.sourceOf(props.template.id) === 'personal');
+const source = computed(() => templatesStore.sourceOf(props.template.id));
 
 /**
- * Whether the delete confirmation is open.
+ * Whether this is the analyst's own template or customised copy, which can be edited.
+ */
+const isOwn = computed(() => source.value === 'personal' || source.value === 'customised');
+
+/**
+ * What the starter/team version is called, for Revert.
+ */
+const sourceName = computed(() => sourceStore.isDefault ? 'starter' : 'team');
+
+/**
+ * The starter/team version, when it changed since this customised copy was made.
+ */
+const updatedSource = computed(() => templatesStore.isUpdated(props.template.id)
+    ? templatesStore.sourceTemplate(props.template.id)
+    : undefined);
+
+/**
+ * Whether the comparison with the updated starter/team version is open.
+ */
+const isCompareOpen = ref(false);
+
+/**
+ * The update notice's actions: compare, keep this copy, or revert to the new version.
+ */
+const updateActions = computed<ButtonProps[]>(() => [
+    { label: 'Compare', icon: 'i-lucide-git-compare', onClick: () => { isCompareOpen.value = true; } },
+    { label: 'Keep mine', color: 'neutral', variant: 'outline', onClick: () => keepMine() },
+    { label: 'Revert', color: 'neutral', variant: 'ghost', onClick: () => { isDeleteDialogOpen.value = true; } }
+]);
+
+/**
+ * Keeps this copy as it is; the notice goes away until the starter/team version changes again.
+ */
+async function keepMine() {
+    isCompareOpen.value = false;
+    await templatesStore.keepMine(props.template.id);
+}
+
+/**
+ * Replaces this copy with the starter/team version, chosen after comparing them.
+ */
+async function useSourceVersion() {
+    isCompareOpen.value = false;
+    await templatesStore.remove(props.template.id);
+}
+
+/**
+ * Whether the delete (or revert) confirmation is open.
  */
 const isDeleteDialogOpen = ref(false);
 
 /**
- * Deletes the template after confirmation.
+ * Deletes a personal template, or reverts a customised copy to the starter/team version, after confirmation.
  */
 async function remove() {
     isDeleteDialogOpen.value = false;
+    if (source.value === 'customised') {
+        await templatesStore.remove(props.template.id);
+        return;
+    }
     // Emitted before waiting: the detail pane unmounts once the store no longer has the template.
     const removing = templatesStore.remove(props.template.id);
     emit('deleted');
@@ -133,22 +187,30 @@ defineExpose({ focusField });
             <UButton :icon="isFavourite ? 'i-lucide-star-off' : 'i-lucide-star'"
                 :label="isFavourite ? 'Remove favourite' : 'Favourite'" color="neutral" variant="ghost"
                 @click="usageStore.toggleFavourite(template.id)" />
-            <UButton v-if="isPersonal" icon="i-lucide-pencil" label="Edit" color="neutral" variant="ghost"
-                :to="{ name: 'library-edit', params: { templateId: template.id } }" />
+            <UButton :icon="isOwn ? 'i-lucide-pencil' : 'i-lucide-pencil-line'" :label="isOwn ? 'Edit' : 'Customise'"
+                color="neutral" variant="ghost" :to="{ name: 'library-edit', params: { templateId: template.id } }" />
             <UButton icon="i-lucide-copy-plus" label="Duplicate" color="neutral" variant="ghost"
                 :to="{ name: 'library-new', query: { from: template.id } }" />
-            <UButton v-if="isPersonal" icon="i-lucide-trash-2" label="Delete" color="neutral" variant="ghost"
+            <UButton v-if="source === 'personal'" icon="i-lucide-trash-2" label="Delete" color="neutral" variant="ghost"
+                @click="isDeleteDialogOpen = true" />
+            <UButton v-if="source === 'customised'" icon="i-lucide-undo-2" label="Revert" color="neutral" variant="ghost"
                 @click="isDeleteDialogOpen = true" />
         </div>
 
         <header class="flex flex-col gap-1">
             <h1 class="text-xl font-semibold text-highlighted">{{ template.title }}</h1>
             <div class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                <SourceBadge :source="source" />
                 <span>{{ templatesStore.categoryLabel(template.category) }}</span>
                 <UBadge v-for="tag in template.tags" :key="tag" :label="tag" color="neutral" variant="outline" size="sm" />
                 <UBadge v-if="isDefanged" label="Defanged" icon="i-lucide-shield-check" color="neutral" variant="subtle" size="sm" />
             </div>
         </header>
+
+        <UAlert v-if="updatedSource" color="neutral" variant="subtle" icon="i-lucide-git-compare"
+            :title="`The ${sourceName} version was updated`"
+            :description="`This is your customised copy. Compare it with the new ${sourceName} version, keep yours, or revert to theirs.`"
+            :actions="updateActions" />
 
         <div v-if="template.placeholders.length" ref="form" class="flex flex-col gap-3">
             <div v-for="placeholder in template.placeholders" :key="placeholder.key" :data-key="placeholder.key">
@@ -182,7 +244,25 @@ defineExpose({ focusField });
             </span>
         </div>
 
-        <UModal v-model:open="isDeleteDialogOpen" title="Delete template?"
+        <UModal v-if="updatedSource" v-model:open="isCompareOpen" :title="`Compare with the ${sourceName} version`"
+            :description="template.title" :ui="{ content: 'max-w-2xl' }">
+            <template #body>
+                <TemplateCompare :mine="template" :theirs="updatedSource" :source-name="sourceName" @keep="keepMine"
+                    @revert="useSourceVersion" />
+            </template>
+        </UModal>
+
+        <UModal v-if="source === 'customised'" v-model:open="isDeleteDialogOpen" :title="`Revert to the ${sourceName} version?`"
+            :description="`${template.title} goes back to the ${sourceName} version. Your changes are removed; favourites stay. This can't be undone.`">
+            <template #footer>
+                <div class="flex w-full justify-end gap-2">
+                    <UButton label="Cancel" color="neutral" variant="outline" @click="isDeleteDialogOpen = false" />
+                    <UButton label="Revert" icon="i-lucide-undo-2" color="error" @click="remove" />
+                </div>
+            </template>
+        </UModal>
+
+        <UModal v-else v-model:open="isDeleteDialogOpen" title="Delete template?"
             :description="`${template.title} is removed from this browser. This can't be undone.`">
             <template #footer>
                 <div class="flex w-full justify-end gap-2">

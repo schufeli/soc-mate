@@ -2,6 +2,7 @@
 import router from '@/router';
 import { useAppStore } from '@/stores/app.store';
 import { useBackupStore } from '@/stores/backup.store';
+import { useSourceStore } from '@/stores/source.store';
 import type { ButtonProps, NavigationMenuItem } from '@nuxt/ui';
 import { storeToRefs } from 'pinia';
 import { computed, ref, useTemplateRef, watch } from 'vue';
@@ -10,6 +11,7 @@ import type { RouteRecordName } from 'vue-router';
 
 const appStore = useAppStore();
 const backupStore = useBackupStore();
+const sourceStore = useSourceStore();
 
 const { isSidebarOpen } = storeToRefs(appStore);
 
@@ -78,6 +80,13 @@ const reminderDescription = computed(() =>
 );
 
 /**
+ * The missing team templates' action: Settings shows why and lets the analyst switch back.
+ */
+const sourceActions: ButtonProps[] = [
+    { label: 'Open settings', icon: 'i-lucide-settings', to: { name: 'settings' } }
+];
+
+/**
  * The backup reminder's actions: open the export dialog, or hide the reminder until the next start.
  */
 const reminderActions: ButtonProps[] = [
@@ -130,6 +139,10 @@ const reminderActions: ButtonProps[] = [
                 <UAlert v-if="appStore.storageError" color="warning" variant="subtle" icon="i-lucide-database"
                     title="Changes can't be saved in this browser"
                     description="The app works, but new templates, settings and favourites are lost when the page is reloaded." class="mb-4" />
+                <UAlert v-if="sourceStore.isMissing" color="warning" variant="subtle" icon="i-lucide-cloud-off"
+                    title="Team templates aren't available"
+                    :description="sourceStore.error ?? 'The team template file hasn\'t been loaded yet.'"
+                    :actions="sourceActions" class="mb-4" />
                 <UAlert v-if="backupStore.isReminderDue" color="neutral" variant="subtle" icon="i-lucide-archive"
                     title="Back up your templates" :description="reminderDescription" :actions="reminderActions"
                     class="mb-4" />

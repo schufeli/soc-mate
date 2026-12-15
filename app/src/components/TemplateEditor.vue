@@ -8,15 +8,18 @@ import { validateTemplate } from '@/core/parser';
 import { initialValues, renderTemplate, syncPlaceholders } from '@/core/placeholders';
 import { toSlug, uniqueSlug } from '@/core/slug';
 import { useSettingsStore } from '@/stores/settings.store';
+import { useSourceStore } from '@/stores/source.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import type { Placeholder, Template } from '@/core/template';
 import type { SelectItem } from '@nuxt/ui';
 
 const props = defineProps<{
-    /** The personal template being edited; missing for a new one. */
+    /** The template being edited (personal or customised), or the starter/team template to customise; missing for a new one. */
     template?: Template;
     /** A template to start a new one from (Duplicate). */
     copyOf?: Template;
+    /** Whether `template` is a starter/team template, saved as a customised copy. */
+    customising?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +30,7 @@ const emit = defineEmits<{
 }>();
 
 const settingsStore = useSettingsStore();
+const sourceStore = useSourceStore();
 const templatesStore = useTemplatesStore();
 
 /**
@@ -45,9 +49,25 @@ const now = useNow({ interval: 30000 });
 const isNew = !props.template;
 
 /**
- * IDs the template may not take: every other template's.
+ * IDs a generated ID avoids: every other template's, so a new or duplicated template never
+ * customises a starter/team template by accident.
  */
 const takenIds = computed(() => new Set(templatesStore.templates.map(item => item.id).filter(id => id !== props.template?.id)));
+
+/**
+ * IDs the template may not take: every other personal template's. Taking a starter/team ID customises that template.
+ */
+const personalIds = computed(() => new Set(templatesStore.personal.map(item => item.id).filter(id => id !== props.template?.id)));
+
+/**
+ * Whether the ID can't be changed: a customised copy keeps the ID of its starter/team template.
+ */
+const isIdLocked = !isNew && !!props.template && !!templatesStore.sourceTemplate(props.template.id);
+
+/**
+ * What the template URL's templates are called here.
+ */
+const sourceName = computed(() => sourceStore.isDefault ? 'starter' : 'team');
 
 /**
  * The template the form starts from: the edited one, a copy, or an empty one.
@@ -100,7 +120,7 @@ const isDirty = computed(() => JSON.stringify(input.value) !== savedState.value)
  */
 const validation = computed(() => validateTemplate(
     input.value,
-    takenIds.value,
+    personalIds.value,
     new Set(templatesStore.categories.map(category => category.id))
 ));
 
@@ -117,6 +137,14 @@ const errors = computed<Record<string, string>>(() => {
  * Warnings that do not block saving, e.g. an unused placeholder.
  */
 const warnings = computed(() => validation.value.issues.filter(issue => issue.severity === 'warning'));
+
+/**
+ * The starter/team template that saving would customise, because the draft took its ID.
+ */
+const customises = computed(() => {
+    if (draft.value.id === props.template?.id || templatesStore.personal.some(item => item.id === draft.value.id)) return undefined;
+    return templatesStore.sourceTemplate(draft.value.id);
+});
 
 /**
  * Errors that belong to no field in the form.
@@ -303,7 +331,9 @@ defineExpose({ save, focusField });
 <template>
     <div class="flex min-w-0 flex-col gap-4 rounded-md border border-default bg-default p-4">
         <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-xl font-semibold text-highlighted">{{ isNew ? 'New template' : 'Edit template' }}</h1>
+            <h1 class="text-xl font-semibold text-highlighted">
+                {{ isNew ? 'New template' : customising ? 'Customise template' : 'Edit template' }}
+            </h1>
         </div>
 
         <div ref="form" class="flex flex-col gap-4">
@@ -311,9 +341,10 @@ defineExpose({ save, focusField });
                 <UFormField label="Title" required :error="errors.title">
                     <UInput v-model="draft.title" class="w-full" autocomplete="off" />
                 </UFormField>
-                <UFormField label="ID" required :error="errors.id" help="Used in the address and in exported files.">
+                <UFormField label="ID" required :error="errors.id"
+                    :help="isIdLocked ? `Customised copies keep the ID of the ${sourceName} template.` : 'Used in the address and in exported files.'">
                     <UInput :model-value="draft.id" class="w-full" :ui="{ base: 'font-mono' }" autocomplete="off"
-                        spellcheck="false" @update:model-value="setId(String($event))" />
+                        spellcheck="false" :disabled="isIdLocked" @update:model-value="setId(String($event))" />
                 </UFormField>
                 <UFormField label="Category">
                     <USelectMenu v-model="category" :items="categoryItems" value-key="value" create-item class="w-full"
@@ -351,6 +382,9 @@ defineExpose({ save, focusField });
 
         <UAlert v-if="otherErrors.length" color="error" variant="subtle" icon="i-lucide-circle-alert"
             title="This template can't be saved yet" :description="otherErrors.join(' ')" />
+        <UAlert v-if="customises" color="warning" variant="subtle" icon="i-lucide-pencil-line"
+            :title="`Saving will customise the ${sourceName} template “${customises.title}”`"
+            :description="`Your version is shown instead of the ${sourceName} version. Revert brings it back.`" />
         <UAlert v-if="warnings.length" color="warning" variant="subtle" icon="i-lucide-triangle-alert"
             :title="warnings.map(warning => warning.message).join('. ')" />
 

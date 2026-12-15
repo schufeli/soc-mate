@@ -1,5 +1,5 @@
 import type { TemplateSearch } from '@/core/search';
-import type { Template } from '@/core/template';
+import type { Template, TemplateSource } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
 
 /**
@@ -17,12 +17,14 @@ export interface LibrarySection {
 }
 
 /**
- * What the library list shows: a search query, and a category filter
- * (`null` for all categories, `''` for Uncategorised).
+ * What the library list shows: a search query, a category filter (`null` for all categories,
+ * `''` for Uncategorised) and a source filter (`null` for all sources, `'updated'` for customised
+ * copies whose starter/team version changed).
  */
 export interface LibraryFilter {
     query: string;
     category: string | null;
+    source: TemplateSource | 'updated' | null;
 }
 
 /**
@@ -37,9 +39,14 @@ function byTitle(a: Template, b: Template): number {
  * Favourites, then Recently used (newest first, without favourites), then all templates.
  * Empty sections are left out.
  */
-export function buildLibrary(search: TemplateSearch, usage: TemplateUsage[], filter: LibraryFilter): LibrarySection[] {
+export function buildLibrary(
+    search: TemplateSearch, usage: TemplateUsage[], filter: LibraryFilter,
+    sourceOf: (id: string) => TemplateSource, isUpdated: (id: string) => boolean = () => false
+): LibrarySection[] {
     const inCategory = (template: Template) => filter.category === null || (template.category ?? '') === filter.category;
-    const matches = search.search(filter.query).filter(inCategory);
+    const inSource = (template: Template) => filter.source === null
+        || (filter.source === 'updated' ? isUpdated(template.id) : sourceOf(template.id) === filter.source);
+    const matches = search.search(filter.query).filter(template => inCategory(template) && inSource(template));
 
     if (filter.query.trim() !== '') {
         return matches.length ? [{ id: 'results', label: 'Results', templates: matches }] : [];

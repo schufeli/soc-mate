@@ -12,13 +12,13 @@ const existing: ExistingLibrary = {
 };
 
 describe('planImport', () => {
-    it('sorts templates into new, identical and conflicts with personal or starter templates', () => {
+    it('sorts templates into new, identical and conflicts with personal or source templates', () => {
         const plan = planImport({ categories: [], templates: [t('fresh'), t('same'), t('mine', 'New'), t('starter-one', 'Changed')] }, existing);
         expect(plan.items.map(item => [item.template.id, item.status, item.conflictWith])).toEqual([
             ['fresh', 'new', undefined],
             ['same', 'identical', undefined],
             ['mine', 'conflict', 'personal'],
-            ['starter-one', 'conflict', 'starter']
+            ['starter-one', 'conflict', 'source']
         ]);
     });
 
@@ -40,9 +40,9 @@ describe('applyImport', () => {
         expect(applyImport(plan, {}, ids).templates.map(template => template.id)).toEqual(['fresh']);
     });
 
-    it('replaces personal templates but never starter ones', () => {
+    it('replaces personal templates, and source templates with a copy under the same ID', () => {
         const result = applyImport(plan, { 'mine': 'replace', 'starter-one': 'replace' }, ids);
-        expect(result.templates.map(template => [template.id, template.body])).toEqual([['fresh', 'Text'], ['mine', 'New']]);
+        expect(result.templates.map(template => template.id)).toEqual(['fresh', 'mine', 'starter-one']);
     });
 
     it('imports under a new ID with Keep both', () => {

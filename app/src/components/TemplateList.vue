@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { buildLibrary } from '@/core/library';
+import { useSourceStore } from '@/stores/source.store';
 import { useTemplatesStore } from '@/stores/templates.store';
 import { useUsageStore } from '@/stores/usage.store';
-import type { Template } from '@/core/template';
+import type { Template, TemplateSource } from '@/core/template';
 import type { CommandPaletteGroup, DropdownMenuItem, SelectItem } from '@nuxt/ui';
 
 const props = defineProps<{
@@ -16,6 +17,7 @@ const emit = defineEmits<{
     select: [template: Template];
 }>();
 
+const sourceStore = useSourceStore();
 const templatesStore = useTemplatesStore();
 const usageStore = useUsageStore();
 
@@ -33,6 +35,32 @@ const query = ref('');
  * The category filter: `all`, a category ID, or `uncategorised`.
  */
 const category = ref('all');
+
+/**
+ * The source filter: `all`, `source` (the starter set or the team URL, whichever is in use),
+ * `personal`, `customised`, or `updated` (customised copies whose starter/team version changed).
+ */
+const source = ref<'all' | 'source' | 'personal' | 'customised' | 'updated'>('all');
+
+/**
+ * Source filter options; the template URL's is named after the source in use.
+ */
+const sourceItems = computed<SelectItem[]>(() => [
+    { label: 'All sources', value: 'all' },
+    { label: sourceStore.isDefault ? 'Starter' : 'Team', value: 'source' },
+    { label: 'Personal', value: 'personal' },
+    { label: 'Customised', value: 'customised' },
+    { label: 'Updated', value: 'updated' }
+]);
+
+/**
+ * The source filter as the library expects it.
+ */
+const sourceFilter = computed<TemplateSource | 'updated' | null>(() => {
+    if (source.value === 'all') return null;
+    if (source.value === 'source') return sourceStore.isDefault ? 'starter' : 'team';
+    return source.value;
+});
 
 /**
  * Whether the category dialog is open.
@@ -79,12 +107,29 @@ const categoryItems = computed<SelectItem[]>(() => [
 ]);
 
 /**
+ * The library sections for the current search and filters.
+ */
+const sections = computed(() => buildLibrary(templatesStore.search, usageStore.usage, {
+    query: query.value,
+    category: category.value === 'all' ? null : category.value === 'uncategorised' ? '' : category.value,
+    source: sourceFilter.value
+}, templatesStore.sourceOf, templatesStore.isUpdated));
+
+/**
+ * How many templates match, and of how many, for the list footer.
+ */
+const countText = computed(() => {
+    const total = templatesStore.templates.length;
+    const matching = sections.value.find(section => section.id === 'all' || section.id === 'results')?.templates.length ?? 0;
+    return matching === total ? `${total} templates` : `${matching} of ${total} templates`;
+});
+
+/**
  * The palette groups: search results, or Favourites, Recently used and All templates.
  * Each item carries its template, for the trailing slot.
  */
 const groups = computed<CommandPaletteGroup[]>(() => {
-    const filter = { query: query.value, category: category.value === 'all' ? null : category.value === 'uncategorised' ? '' : category.value };
-    return buildLibrary(templatesStore.search, usageStore.usage, filter).map(section => ({
+    return sections.value.map(section => ({
         id: section.id,
         label: section.label,
         ignoreFilter: true,
@@ -115,10 +160,11 @@ defineExpose({ focusSearch });
         <div class="flex items-center gap-2 border-b border-default bg-elevated/50 px-3 py-2">
             <USelect v-model="category" :items="categoryItems" size="sm" class="min-w-0 flex-1"
                 aria-label="Filter by category" />
+            <USelect v-model="source" :items="sourceItems" size="sm" class="w-28 shrink-0"
+                aria-label="Filter by source" />
             <UDropdownMenu :items="moreItems">
                 <UButton icon="i-lucide-ellipsis" aria-label="More actions" size="sm" color="neutral" variant="ghost" />
             </UDropdownMenu>
-            <span class="shrink-0 text-xs text-muted">{{ templatesStore.templates.length }} templates</span>
             <UButton icon="i-lucide-plus" label="New" aria-label="New template" size="sm" color="neutral" variant="outline"
                 :to="{ name: 'library-new' }" />
         </div>
@@ -128,13 +174,16 @@ defineExpose({ focusSearch });
             <template #item-trailing="{ item }">
                 <UIcon v-if="usageStore.isFavourite(item.template.id)" name="i-lucide-star" class="size-4 text-muted"
                     aria-label="Favourite" />
-                <UBadge v-if="templatesStore.sourceOf(item.template.id) === 'personal'" label="Personal" color="neutral"
-                    variant="outline" size="sm" />
-                <UBadge v-else label="Starter" color="neutral" variant="subtle" size="sm" />
+                <UIcon v-if="templatesStore.isUpdated(item.template.id)" name="i-lucide-git-compare"
+                    class="size-4 text-muted" :aria-label="`${sourceStore.isDefault ? 'Starter' : 'Team'} version updated`" />
+                <SourceBadge :source="templatesStore.sourceOf(item.template.id)" />
             </template>
             <template #empty="{ searchTerm }">
                 <UEmpty icon="i-lucide-search-x" variant="naked" title="No templates found"
-                    :description="searchTerm ? 'Try another word or check the category filter.' : 'No templates in this category.'" />
+                    :description="searchTerm ? 'Try another word or check the filters.' : 'No templates match these filters.'" />
+            </template>
+            <template #footer>
+                <span class="text-xs text-muted">{{ countText }}</span>
             </template>
         </UCommandPalette>
 

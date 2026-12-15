@@ -1,6 +1,7 @@
 import type { BackupState } from '@/core/backup';
 import type { Settings } from '@/core/settings';
-import type { Category, Template } from '@/core/template';
+import type { StoredSourceCache } from '@/core/source';
+import type { Category, StoredTemplate } from '@/core/template';
 import type { TemplateUsage } from '@/core/usage';
 
 /**
@@ -14,11 +15,13 @@ export interface AppStorage {
     saveUsage: (usage: TemplateUsage) => Promise<void>;
     deleteUsage: (templateId: string) => Promise<void>;
     loadTemplates: () => Promise<unknown[]>;
-    saveTemplate: (template: Template) => Promise<void>;
+    saveTemplate: (template: StoredTemplate) => Promise<void>;
     deleteTemplate: (id: string) => Promise<void>;
     loadCategories: () => Promise<unknown[]>;
     saveCategory: (category: Category) => Promise<void>;
     deleteCategory: (id: string) => Promise<void>;
     loadBackupState: () => Promise<unknown>;
     saveBackupState: (state: BackupState) => Promise<void>;
+    loadSourceCache: () => Promise<unknown>;
+    saveSourceCache: (cache: StoredSourceCache) => Promise<void>;
 }

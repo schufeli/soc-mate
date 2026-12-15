@@ -64,9 +64,9 @@ const copyOf = computed(() => route.name === 'library-new' && typeof route.query
     : undefined);
 
 /**
- * Whether the template in the URL can be edited (only personal ones can).
+ * Whether the template in the URL is a starter/team template, which the editor saves as a customised copy.
  */
-const isEditable = computed(() => !!template.value && templatesStore.sourceOf(template.value.id) === 'personal');
+const isCustomising = computed(() => !!template.value && ['starter', 'team'].includes(templatesStore.sourceOf(template.value.id)));
 
 /**
  * The editor, to save with the keyboard.
@@ -211,17 +211,9 @@ defineShortcuts(computed(() => isEditing.value
             <TemplateEditor v-if="route.name === 'library-new'" ref="editor" :key="`new-${copyOf?.id ?? ''}`"
                 :copy-of="copyOf" class="flex-1 lg:overflow-y-auto" @saved="saved" @cancel="cancel" />
 
-            <TemplateEditor v-else-if="isEditing && isEditable" ref="editor" :key="`edit-${templateId}`"
-                :template="template" class="flex-1 lg:overflow-y-auto" @saved="saved" @cancel="cancel" />
-
-            <div v-else-if="isEditing && template" class="flex flex-1 flex-col rounded-md border border-default bg-default">
-                <UEmpty icon="i-lucide-lock" variant="naked" title="Starter templates can't be edited"
-                    description="Duplicate it to make your own version."
-                    :actions="[
-                        { label: 'Duplicate', icon: 'i-lucide-copy-plus', to: { name: 'library-new', query: { from: template.id } } },
-                        { label: 'Back', icon: 'i-lucide-arrow-left', color: 'neutral', variant: 'subtle', to: { name: 'library', params: { templateId: template.id } } }
-                    ]" />
-            </div>
+            <TemplateEditor v-else-if="isEditing && template" ref="editor" :key="`edit-${templateId}`"
+                :template="template" :customising="isCustomising" class="flex-1 lg:overflow-y-auto" @saved="saved"
+                @cancel="cancel" />
 
             <TemplateDetail v-else-if="template" ref="detail" :key="template.id" :template="template" :just-copied="justCopied"
                 class="flex-1 lg:overflow-y-auto" @copy="copy(template)" @back="back" @deleted="deleted" />

@@ -190,7 +190,13 @@ describe('validateTemplate', () => {
 describe('parsePersonalTemplates', () => {
     it('reads stored templates and drops unreadable ones', () => {
         const templates = parsePersonalTemplates([{ id: 'a', title: 'A', body: 'x' }, { id: 'B', title: 'Bad', body: 'x' }, null]);
-        expect(templates.map(template => template.id)).toEqual(['a']);
+        expect(templates.map(item => item.template.id)).toEqual(['a']);
+    });
+
+    it('reads the fingerprint of a customised copy', () => {
+        const [item] = parsePersonalTemplates([{ id: 'a', title: 'A', body: 'x', basedOn: '1a2b3c4d' }]);
+        expect(item.basedOn).toBe('1a2b3c4d');
+        expect(item.template).not.toHaveProperty('basedOn');
     });
 });
 
