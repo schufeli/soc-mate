@@ -1,0 +1,13 @@
+# Claude Code (local only, not part of the project)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.claude/*
+.claude/skills/*
+
+# Impeccable (local design context and config)
+PRODUCT.md
+DESIGN.md
+.impeccable/
+.impeccable/*
+.agents/

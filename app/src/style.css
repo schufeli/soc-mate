@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/*
+ * Design tokens. DESIGN.md is the source of truth; keep this file in step with it.
+ *
+ * Use the semantic utilities in components, they switch with light/dark mode:
+ *   text-default, text-muted, text-dimmed, bg-default, bg-muted, bg-elevated, border-default,
+ *   text-primary, bg-primary, text-error,
+ *   text-severity-<level>, bg-severity-<level>, bg-severity-<level>-soft  (level: critical, high, medium, low)
+ * The raw scales below (teal, smoke, crimson, ember, ochre, pewter) are only for exceptions.
+ */
+
+/* Raw color scales. Mapped to Nuxt UI colors in vite.config.ts. */
+@theme static {
+    /* Teal: the accent (primary), from schufeli.me ("schufi-green" #407F82 = 600).
+       600 = light buttons, 700 = light text/focus, 300 = dark theme, 50 / 900 = selection washes. */
+    --color-teal-50: #E8F2F2;
+    --color-teal-100: #CFE4E5;
+    --color-teal-200: #A8D0D1;
+    --color-teal-300: #7BBFC1;
+    --color-teal-400: #5FA5A8;
+    --color-teal-500: #4C9093;
+    --color-teal-600: #407F82;
+    --color-teal-700: #356B6E;
+    --color-teal-800: #2E5F62;
+    --color-teal-900: #2F4546;
+    --color-teal-950: #0F2222;
+
+    /* Smoke: hue-free neutral gray from schufeli.me (neutral). 900 = the sites' charcoal. */
+    --color-smoke-50: #F2F2F2;
+    --color-smoke-100: #EBEBEB;
+    --color-smoke-200: #D9D9D9;
+    --color-smoke-300: #C2C2C2;
+    --color-smoke-400: #AAAAAA;
+    --color-smoke-500: #858585;
+    --color-smoke-600: #495057;
+    --color-smoke-700: #454545;
+    --color-smoke-800: #3D3D3D;
+    --color-smoke-900: #353535;
+    --color-smoke-950: #2A2A2A;
+
+    /* Crimson: severity critical. 700 = light, 300 = dark, 50 / 900 = soft tints. */
+    --color-crimson-50: #FDEBEC;
+    --color-crimson-100: #F9D3D5;
+    --color-crimson-200: #F4ABB0;
+    --color-crimson-300: #F58A92;
+    --color-crimson-400: #E4505B;
+    --color-crimson-500: #CC3540;
+    --color-crimson-600: #B42D35;
+    --color-crimson-700: #A4262C;
+    --color-crimson-800: #7E1D22;
+    --color-crimson-900: #4E3033;
+    --color-crimson-950: #1B0A0C;
+
+    /* Ember: severity high. 600 = light, 300 = dark, 50 / 900 = soft tints. */
+    --color-ember-50: #FDEDE8;
+    --color-ember-100: #FBD9CE;
+    --color-ember-200: #F9BBA3;
+    --color-ember-300: #F7956B;
+    --color-ember-400: #EE7445;
+    --color-ember-500: #DC5428;
+    --color-ember-600: #C43E1C;
+    --color-ember-700: #A1321A;
+    --color-ember-800: #7A2817;
+    --color-ember-900: #4A342C;
+    --color-ember-950: #1E120E;
+
+    /* Ochre: severity medium. 600 = light, 300 = dark, 50 / 900 = soft tints. */
+    --color-ochre-50: #FBF3DC;
+    --color-ochre-100: #F7E7B5;
+    --color-ochre-200: #F0D581;
+    --color-ochre-300: #E8C04A;
+    --color-ochre-400: #D6A824;
+    --color-ochre-500: #B58B0A;
+    --color-ochre-600: #8A6100;
+    --color-ochre-700: #6E4E05;
+    --color-ochre-800: #54400F;
+    --color-ochre-900: #47402B;
+    --color-ochre-950: #1F1A0E;
+
+    /* Pewter: severity low. 600 = light, 300 = dark, 50 / 900 = soft tints. */
+    --color-pewter-50: #EEF0F3;
+    --color-pewter-100: #E3E6EA;
+    --color-pewter-200: #CDD2D8;
+    --color-pewter-300: #B3BAC2;
+    --color-pewter-400: #9AA3AD;
+    --color-pewter-500: #78818C;
+    --color-pewter-600: #5B6470;
+    --color-pewter-700: #454C55;
+    --color-pewter-800: #343A41;
+    --color-pewter-900: #44484D;
+    --color-pewter-950: #1A1D21;
+}
+
+/* Fonts and corner radius. System fonts only, nothing is downloaded. */
+@theme {
+    --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 4px;
+    --radius-lg: 4px;
+    --radius-xl: 4px;
+}
+
+/* Soft severity tints as utilities: bg-severity-<level>-soft. */
+@theme inline {
+    --color-severity-critical-soft: var(--ui-severity-critical-soft);
+    --color-severity-high-soft: var(--ui-severity-high-soft);
+    --color-severity-medium-soft: var(--ui-severity-medium-soft);
+    --color-severity-low-soft: var(--ui-severity-low-soft);
+}
+
+/*
+ * Theme values behind the Nuxt UI utilities. Unlayered on purpose, so they win over
+ * Nuxt UI's defaults (which pick shade 500 / 400 and its own neutrals).
+ */
+:root,
+.light {
+    /* DESIGN.md "The Second Window": a slim 48px header, so the case data starts higher in a split pane. */
+    --ui-header-height: 3rem;
+    --ui-primary: var(--color-teal-700);
+    --ui-error: var(--ui-color-error-700);
+    --ui-success: #107C10;
+
+    --ui-severity-critical: var(--color-crimson-700);
+    --ui-severity-high: var(--color-ember-600);
+    --ui-severity-medium: var(--color-ochre-600);
+    --ui-severity-low: var(--color-pewter-600);
+    --ui-severity-critical-soft: var(--color-crimson-50);
+    --ui-severity-high-soft: var(--color-ember-50);
+    --ui-severity-medium-soft: var(--color-ochre-50);
+    --ui-severity-low-soft: var(--color-pewter-50);
+
+    --ui-bg: #FFFFFF;
+    --ui-bg-muted: var(--color-smoke-50);
+    --ui-bg-elevated: var(--color-smoke-100);
+    --ui-bg-accented: var(--color-smoke-200);
+    --ui-bg-inverted: var(--color-smoke-900);
+
+    --ui-text: var(--color-smoke-900);
+    --ui-text-highlighted: var(--color-smoke-900);
+    --ui-text-toned: var(--color-smoke-700);
+    --ui-text-muted: var(--color-smoke-600);
+    --ui-text-dimmed: var(--color-smoke-600);
+    --ui-text-inverted: #FFFFFF;
+
+    --ui-border: var(--color-smoke-200);
+    --ui-border-muted: var(--color-smoke-200);
+    --ui-border-accented: var(--color-smoke-500);
+    --ui-border-inverted: var(--color-smoke-900);
+}
+
+.dark {
+    --ui-primary: var(--color-teal-300);
+    /* error-400 drops below 4.5:1 on the charcoal surface, so dark uses 300. */
+    --ui-error: var(--ui-color-error-300);
+    --ui-success: #6CCB5F;
+
+    --ui-severity-critical: var(--color-crimson-300);
+    --ui-severity-high: var(--color-ember-300);
+    --ui-severity-medium: var(--color-ochre-300);
+    --ui-severity-low: var(--color-pewter-300);
+    --ui-severity-critical-soft: var(--color-crimson-900);
+    --ui-severity-high-soft: var(--color-ember-900);
+    --ui-severity-medium-soft: var(--color-ochre-900);
+    --ui-severity-low-soft: var(--color-pewter-900);
+
+    --ui-bg: var(--color-smoke-900);
+    --ui-bg-muted: var(--color-smoke-950);
+    --ui-bg-elevated: var(--color-smoke-800);
+    --ui-bg-accented: var(--color-smoke-700);
+    --ui-bg-inverted: var(--color-smoke-50);
+
+    --ui-text: var(--color-smoke-50);
+    --ui-text-highlighted: var(--color-smoke-50);
+    --ui-text-toned: var(--color-smoke-200);
+    /* Lighter than smoke-400 so muted text stays above 4.5:1 on Surface Elevated. */
+    --ui-text-muted: #B5B5B5;
+    --ui-text-dimmed: #ABABAB;
+    --ui-text-inverted: var(--color-teal-950);
+
+    --ui-border: var(--color-smoke-700);
+    --ui-border-muted: var(--color-smoke-700);
+    --ui-border-accented: var(--color-smoke-500);
+    --ui-border-inverted: var(--color-smoke-50);
+}
+
+@layer base {
+    /* Gray canvas behind white (light) or dark-gray (dark) surfaces. */
+    body {
+        @apply bg-muted;
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "SOC-MATE: APP (DEVELOPMENT)",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:latest",
+  "workspaceFolder": "/workspaces/soc-mate/app/",
+
+  // Forward Vite's dev server port to your machine
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite (Vue)",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Vue.volar"
+      ]
+    }
+  }
+}
