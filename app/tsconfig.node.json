@@ -24,5 +24,5 @@
       "#build/ui": ["./node_modules/.nuxt-ui/ui"]
     }
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "eslint.config.ts"]
 }
